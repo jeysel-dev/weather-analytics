@@ -12,7 +12,7 @@ Open-Meteo API → collector.py (PostgreSQL) → Airflow → BigQuery → dbt �
 | Ingest | `dag_weather_ingest` (Python + BigQuery SDK) | Replica `raw.*` do PostgreSQL para o BigQuery de forma incremental |
 | Transform | dbt | Lê `weather_raw` (prod) ou `raw` (dev) → materializa marts |
 | Warehouse | BigQuery | Dataset `weather_dw` com tabelas analíticas finais |
-| Visualização | Evidence.dev | Dashboards interativos gerados a partir dos marts do dbt |
+| Visualização | **Evidence.dev** | 5 páginas analíticas + drill-down; DuckDB WASM no browser; deploy via GitHub Pages |
 
 ## Estrutura
 
@@ -308,19 +308,21 @@ $env:DBT_TARGET="prod"; $env:DBT_SOURCE_DATABASE="seu-projeto-gcp"; $env:DBT_SOU
 
 ---
 
-## 📈 Visualizar os Dashboards (ver `evidence/README.md`)
+## 📈 Visualizar os Dashboards (Evidence.dev)
 
 ```bash
 cd evidence
+npm run dev    # servidor local em http://localhost:3000
 ```
 
 | Página | URL | Conteúdo |
 |--------|-----|----------|
-| Visão Geral | `/` | KPIs do pipeline, temperatura nacional, alertas por região |
-| Temperatura | `/temperatura` | Série temporal, anomalias rolling 30d, ranking de cidades |
-| Precipitação | `/precipitacao` | Acumulados, classificação de chuva, anomalias por região |
-| Alertas | `/alertas` | Eventos extremos, evolução diária, cidades mais afetadas |
-| Cidade | `/cidades/[location_id]` | Drill-down completo por localidade |
+| Visão Geral | `/` | Scorecards do período, série de anomalia, mapa de bolhas municipal |
+| Temperatura | `/temperatura` | Ranking por mesorregião, amplitude térmica, comparativo de municípios |
+| Precipitação | `/precipitacao` | Acumulados por município, heatmap de intensidade diária, distribuição por classe |
+| Alertas | `/alertas` | Eventos extremos por tipo e mesorregião, tabela auditável com filtros |
+| Horário | `/horario` | Padrões intradiários, detalhamento hora a hora por município e dia |
+| Cidade | `/cidades/[cidade]` | Drill-down completo por município: temperatura, chuva, UV, alertas |
 
 ---
 
@@ -351,7 +353,7 @@ Criar pipeline analytics end-to-end para monitoramento climático em tempo real 
 #### Feature 3: Dashboard Interativo em Produção
 **Objetivo:** Visualização de insights climáticos em tempo real
 **Tecnologia:** Evidence.dev + GitHub Actions + GitHub Pages
-**Resultado:** Dashboard público ao vivo com CI/CD automático
+**Resultado:** 5 páginas analíticas + drill-down por município, publicadas automaticamente via CI/CD
 
 ### Processo de Desenvolvimento
 
