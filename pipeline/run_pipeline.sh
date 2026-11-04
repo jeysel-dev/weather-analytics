@@ -37,6 +37,7 @@ fi
 echo ""
 echo "--- [2/3] dbt run ---"
 if dbt deps --project-dir /app/dbt --profiles-dir /app/pipeline --no-use-colors \
+   && dbt seed --project-dir /app/dbt --profiles-dir /app/pipeline --no-use-colors \
    && dbt run  --project-dir /app/dbt --profiles-dir /app/pipeline --no-use-colors; then
     echo "✓ dbt run concluído"
     PASSO_OK=$((PASSO_OK + 1))
