@@ -53,6 +53,7 @@ class AnomaliaResponse(BaseModel):
 class MapaRow(BaseModel):
     city_name: str
     mesoregion: str | None = None
+    altitude_m: float | None = None
     temp_avg: float | None = None
     temp_max: float | None = None
     temp_min: float | None = None

@@ -35,6 +35,7 @@ interface AnomaliaRow {
 interface MapaRow {
   city_name: string;
   mesoregion: string | null;
+  altitude_m: number | null;
   temp_avg: number | null;
   temp_max: number | null;
   temp_min: number | null;
@@ -337,6 +338,53 @@ function renderMapa(rows: MapaRow[], metrica: MetricaMapa): void {
   );
 }
 
+function renderAltitude(rows: MapaRow[], days: number): void {
+  setText("altitude-titulo", `Correlação Altitude × Temperatura média — últimos ${days} dias`);
+  const chart = chartFor("chart-altitude");
+  if (chart === null) return;
+  const validos = rows.filter(
+    (r) => typeof r.altitude_m === "number" && r.altitude_m > 0 && typeof r.temp_avg === "number",
+  );
+  if (validos.length === 0) {
+    toggle(byId("msg-altitude-vazio"), true);
+    chart.clear();
+    return;
+  }
+  toggle(byId("msg-altitude-vazio"), false);
+
+  const porMeso = new Map<string, Array<{ name: string; value: [number, number] }>>();
+  for (const r of validos) {
+    const m = r.mesoregion ?? "Outra";
+    let list = porMeso.get(m);
+    if (list === undefined) {
+      list = [];
+      porMeso.set(m, list);
+    }
+    list.push({ name: r.city_name, value: [r.altitude_m as number, r.temp_avg as number] });
+  }
+
+  chart.setOption(
+    {
+      tooltip: {
+        trigger: "item",
+        formatter: (p: { name: string; seriesName: string; value: [number, number] }) =>
+          `<strong>${p.name}</strong> (${p.seriesName})<br/>Altitude: ${Math.round(p.value[0])} m<br/>Temp. média: ${fmt1(p.value[1])} °C`,
+      },
+      legend: { top: 0, type: "scroll" },
+      grid: { left: 52, right: 24, top: 44, bottom: 40 },
+      xAxis: { type: "value", name: "Altitude (m)", nameLocation: "middle", nameGap: 24 },
+      yAxis: { type: "value", name: "Temp. média (°C)", scale: true },
+      series: [...porMeso.entries()].map(([meso, data]) => ({
+        name: meso,
+        type: "scatter",
+        symbolSize: 8,
+        data,
+      })),
+    },
+    true,
+  );
+}
+
 async function carregarMapa(days: number, metrica: MetricaMapa): Promise<void> {
   setText("mapa-titulo", `Mapa climático de Santa Catarina — últimos ${days} dias`);
   const [ok, resposta] = await Promise.all([
@@ -350,6 +398,7 @@ async function carregarMapa(days: number, metrica: MetricaMapa): Promise<void> {
   const dados = (await resposta.json()) as { rows: MapaRow[] };
   ultimoMapaRows = dados.rows;
   renderMapa(ultimoMapaRows, metrica);
+  renderAltitude(ultimoMapaRows, days);
 }
 
 function carregar(meso: string, days: number, metrica: MetricaMapa): void {

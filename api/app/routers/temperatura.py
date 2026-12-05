@@ -126,16 +126,18 @@ def get_mapa(
     rows = query(
         f"""
         SELECT
-          city_name,
-          mesoregion,
-          ROUND(AVG(temp_avg_c), 1)       AS temp_avg,
-          ROUND(AVG(temp_max_c), 1)       AS temp_max,
-          ROUND(AVG(temp_min_c), 1)       AS temp_min,
-          ROUND(SUM(precipitation_mm), 1) AS precip_total
-        FROM {tbl(_DAILY)}
-        WHERE date >= DATE_SUB(@max_date, INTERVAL @days DAY)
-        GROUP BY city_name, mesoregion
-        ORDER BY city_name
+          f.city_name,
+          f.mesoregion,
+          ANY_VALUE(l.altitude_m)            AS altitude_m,
+          ROUND(AVG(f.temp_avg_c), 1)        AS temp_avg,
+          ROUND(AVG(f.temp_max_c), 1)        AS temp_max,
+          ROUND(AVG(f.temp_min_c), 1)        AS temp_min,
+          ROUND(SUM(f.precipitation_mm), 1)  AS precip_total
+        FROM {tbl(_DAILY)} f
+        LEFT JOIN {tbl('locations', seeds=True)} l ON f.location_id = l.location_id
+        WHERE f.date >= DATE_SUB(@max_date, INTERVAL @days DAY)
+        GROUP BY f.city_name, f.mesoregion
+        ORDER BY f.city_name
         """,
         params={"max_date": anchor, "days": days},
     )

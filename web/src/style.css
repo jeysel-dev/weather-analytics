@@ -627,6 +627,36 @@ section { margin-bottom: 28px; }
 
 .tab-panel[hidden] { display: none; }
 
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.csv-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.csv-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* ── Tabela de dados — padrão dos relatórios (spec 021) ─────────────
    Uso: <div class="data-table"><table>… <thead> com <th>, numéricas
    marcadas class="col-num" …</table></div>. web/src/table.ts (renderTable)

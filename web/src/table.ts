@@ -66,3 +66,32 @@ export function renderTable(
   }
   return true;
 }
+
+function escapeCSV(val: string): string {
+  const clean = val.replace(/\r?\n/g, " ").trim();
+  if (/[",;]/.test(clean)) return `"${clean.replace(/"/g, '""')}"`;
+  return clean;
+}
+
+/** Exporta o conteúdo visível de uma tabela HTML para download CSV (UTF-8 com BOM). */
+export function exportTableCSV(table: HTMLTableElement, filename: string): void {
+  const rows: string[] = [];
+  const headers = [...(table.tHead?.rows[0]?.cells ?? [])].map((th) =>
+    escapeCSV(th.textContent ?? ""),
+  );
+  if (headers.length > 0) rows.push(headers.join(","));
+
+  for (const tr of [...(table.tBodies[0]?.rows ?? [])]) {
+    const cells = [...tr.cells].map((td) => escapeCSV(td.textContent ?? ""));
+    rows.push(cells.join(","));
+  }
+  const blob = new Blob([`\uFEFF${rows.join("\n")}\n`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

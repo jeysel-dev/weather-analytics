@@ -73,4 +73,13 @@
     Positivo (vermelho) = mais quente que a média 30d · Negativo (azul) = mais frio
   </p>
 </section>
+
+<section class="panel">
+  <h2 class="heading-icon">{{ icon("bar-chart", 20) }}<span id="altitude-titulo">Correlação Altitude × Temperatura média</span></h2>
+  <p id="msg-altitude-vazio" hidden>Sem dados de altitude disponíveis para dispersão.</p>
+  <div id="chart-altitude" class="chart" style="width: 100%; height: 360px"></div>
+  <p class="page-caption">
+    Cada ponto representa um município de Santa Catarina (altitude em metros × temperatura média no período).
+  </p>
+</section>
 {% endblock %}

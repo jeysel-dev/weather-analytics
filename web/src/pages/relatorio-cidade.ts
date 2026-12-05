@@ -10,7 +10,7 @@
 
 import { enhanceCitySelect } from "../citypicker";
 import { fmt1, formatarDataISO } from "../format";
-import { renderTable, type RowDef } from "../table";
+import { exportTableCSV, renderTable, type RowDef } from "../table";
 
 // Esta página NÃO importa de ../ui de propósito. O bundle é único (um só
 // entry em vite.config.ts, sem code splitting), então o ECharts já entra
@@ -192,6 +192,14 @@ function atualizarCompartilhar(cidades: string[], inicio: string, fim: string): 
     `Veja o relatório completo: ${shareUrl}`;
   botao.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
   botao.hidden = false;
+  const csvBtn = byId<HTMLButtonElement>("btn-exportar-csv");
+  if (csvBtn !== null) {
+    csvBtn.hidden = false;
+    csvBtn.onclick = () => {
+      const tabela = byId<HTMLTableElement>("tabela-relatorio");
+      if (tabela !== null) exportTableCSV(tabela, "weather-analytics-relatorio-cidade.csv");
+    };
+  }
 }
 
 // ── Orquestração ──────────────────────────────────────────────────────────
