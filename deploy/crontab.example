@@ -1,25 +1,13 @@
-# Weather Analytics Pipeline — crontab do servidor Lightsail
+# Weather Analytics Pipeline — exemplo de agendamento via cron
 #
-# ⚠️  NÃO rode `crontab crontab.example` direto — isso SUBSTITUI o crontab
-#     inteiro do usuário ubuntu, apagando todos os outros jobs (backups,
-#     monitoramento, restart de outros apps etc). Este servidor é
-#     compartilhado por vários serviços.
-#
-# Para instalar corretamente: `crontab -l` para ver o que já existe, editar
-# com `crontab -e` e colar só a linha do weather-pipeline no fim, ou anexar
-# programaticamente (`(crontab -l; echo "<linha>") | crontab -`).
-# Para verificar: crontab -l
+# ⚠️  NÃO rode `crontab crontab.example` direto — isso substitui o crontab
+#     inteiro do usuário. Para instalar com segurança, edite com `crontab -e`
+#     e adicione apenas a linha abaixo ao final.
 #
 # Horário em UTC (BRT = UTC-3):
-#   09:00 UTC = 06:00 BRT  → coleta matinal
+#   09:00 UTC = 06:00 BRT  → coleta matinal diária
 #
-# 1x/dia (reduzido de 2x/dia) por custo: a granularidade diária dos marts não
-# precisa de mais que isso, e mart_climate__hourly_facts agora é incremental
-# (custo de dbt run deixa de escalar com o histórico total). ingest.py roda
-# com a janela padrão de 2 dias (--days 2), o que já cobre uma falha pontual
-# do dia anterior.
-#
-# O pipeline coleta os últimos 2 dias do Open-Meteo, grava no BigQuery
-# e executa dbt run + dbt test.
+# O pipeline coleta os últimos 2 dias da Open-Meteo (--days 2), grava no
+# BigQuery e executa dbt seed + dbt run + dbt test.
 
-0 9  * * * cd /home/ubuntu/app_weather && docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline >> /home/ubuntu/app_weather/logs/cron.log 2>&1
+0 9 * * * cd /caminho/para/weather-analytics && docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline >> /caminho/para/logs/cron.log 2>&1

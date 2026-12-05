@@ -53,9 +53,8 @@ acompanhou.
   corretamente (build + push de imagem Docker para GHCR, disparado em push
   para `main` que toque `streamlit/`, `pipeline/`, `dbt/` ou o próprio
   workflow).
-- THE system SHALL generalizar o GCP Project ID real
-  (`seu-projeto-gcp`) para um placeholder (`seu-projeto-gcp`) em
-  qualquer comando de exemplo.
+- THE system SHALL generalizar o GCP Project ID real para um placeholder
+  (`seu-projeto-gcp`) em qualquer comando de exemplo.
 - THE system SHALL remover a credencial de exemplo `admin`/`admin` do setup
   local do Airflow junto com a remoção/condensação da seção Airflow — não é
   requirement independente, é consequência direta do requirement anterior.

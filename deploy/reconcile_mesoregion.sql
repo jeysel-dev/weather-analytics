@@ -133,8 +133,7 @@ ORDER BY location_id;
 -- essas rotas antes deste runbook rodar fica servindo a lista antiga até
 -- reiniciar (visto em produção 2026-09-03: checar o endpoint antes da
 -- reconciliação populou o cache errado, sobrevivendo à reconciliação até o
--- restart). Depois dos passos 2-4, reiniciar staging e produção:
---     sudo k3s kubectl rollout restart deployment/weather-analytics-api -n staging
---     sudo k3s kubectl rollout restart deployment/weather-analytics-api -n production
--- Confirmar: `curl https://weather.jeysel.dev/api/v1/ref/mesorregioes` retorna
--- as 8 macrorregiões, não as 6 antigas.
+-- reconciliação até o restart). Depois dos passos 2-4, reiniciar os pods
+-- da API nos ambientes ativos (ex.: `kubectl rollout restart deployment/weather-analytics-api`).
+-- Confirmar no endpoint `/api/v1/ref/mesorregioes` que retornam as 8
+-- macrorregiões, não as 6 antigas.
