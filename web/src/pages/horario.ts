@@ -10,6 +10,7 @@
 import * as echarts from "echarts";
 
 import { fmt1, formatarDataISO } from "../format";
+import { renderTable, type RowDef } from "../table";
 
 interface SerieRow {
   observed_at: string;
@@ -34,6 +35,28 @@ interface Padrao24hRow {
 
 interface Padrao24hResponse {
   rows: Padrao24hRow[];
+}
+
+interface ExtremoHorario {
+  indicador: string;
+  valor: number | null;
+  quando: string | null;
+}
+
+interface DiaHorario {
+  date: string | null;
+  temp_min: number | null;
+  temp_avg: number | null;
+  temp_max: number | null;
+  humidity_avg: number | null;
+  precip_total: number | null;
+  wind_max: number | null;
+}
+
+interface RelHorarioResponse {
+  extremos: ExtremoHorario[];
+  dias: DiaHorario[];
+  total: DiaHorario | null;
 }
 
 const CHART_IDS = ["chart-serie", "chart-vento", "chart-padrao"] as const;
@@ -86,7 +109,7 @@ function initTabs(): void {
       for (const other of buttons) {
         other.setAttribute("aria-selected", String(other === btn));
       }
-      for (const name of ["serie", "vento", "padrao"]) {
+      for (const name of ["serie", "vento", "padrao", "resumo"]) {
         toggle(byId(`tab-${name}`), name === target);
       }
       const container = document.getElementById(`chart-${target}`);
@@ -202,47 +225,109 @@ function renderPadrao(rows: Padrao24hRow[], days: number): void {
     return;
   }
   toggle(byId("msg-padrao-vazio"), false);
+  const horas = rows.map((r) => `${String(r.hour).padStart(2, "0")}h`);
+  // 2 painéis sincronizados (substitui o gráfico sobrecarregado de 3 eixos Y):
+  // cima: Temperatura (°C) + Umidade (%); baixo: Precipitação (mm/dia) + Vento (km/h).
   chart.setOption(
     {
-      // avg_wind vem no payload mas não é plotado — paridade com o Streamlit.
       tooltip: { trigger: "axis", valueFormatter: tooltipValor },
+      axisPointer: { link: [{ xAxisIndex: "all" }] },
       legend: { top: 0 },
-      grid: { left: 52, right: 96, top: 36, bottom: 32 },
-      xAxis: { type: "category", name: "Hora", data: rows.map((r) => r.hour) },
+      grid: [
+        { left: 56, right: 60, top: 40, height: "34%" },
+        { left: 56, right: 60, top: "56%", height: "32%" },
+      ],
+      xAxis: [
+        { type: "category", data: horas, gridIndex: 0, axisLabel: { show: false } },
+        { type: "category", name: "Hora", data: horas, gridIndex: 1 },
+      ],
       yAxis: [
-        { type: "value", name: "°C" },
-        { type: "value", name: "%", min: 0, max: 105, position: "right" },
-        {
-          type: "value",
-          name: "mm/dia",
-          position: "right",
-          offset: 52,
-          splitLine: { show: false },
-        },
+        { type: "value", name: "°C", gridIndex: 0 },
+        { type: "value", name: "%", min: 0, max: 105, position: "right", gridIndex: 0 },
+        { type: "value", name: "mm/dia", gridIndex: 1 },
+        { type: "value", name: "km/h", position: "right", gridIndex: 1 },
       ],
       series: [
         {
           name: "Temperatura média (°C)",
           type: "line",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
           data: rows.map((r) => r.avg_temp),
         },
         {
           name: "Umidade média (%)",
           type: "line",
+          xAxisIndex: 0,
           yAxisIndex: 1,
           data: rows.map((r) => r.avg_humidity),
         },
         {
           name: "Precip média (mm/dia)",
           type: "bar",
+          xAxisIndex: 1,
           yAxisIndex: 2,
           data: rows.map((r) => r.avg_precip_dia),
+        },
+        {
+          name: "Vento médio (km/h)",
+          type: "line",
+          xAxisIndex: 1,
+          yAxisIndex: 3,
+          data: rows.map((r) => r.avg_wind),
         },
       ],
     },
     true,
   );
   setText("padrao-caption", `Médias calculadas sobre ${days} dias de dados horários.`);
+}
+
+function renderResumoTabular(rel: RelHorarioResponse | null): void {
+  const tabExt = byId<HTMLTableElement>("tabela-horario-extremos");
+  const tabDias = byId<HTMLTableElement>("tabela-horario-dias");
+  if (tabExt === null || tabDias === null) return;
+  if (rel === null || (rel.extremos.length === 0 && rel.dias.length === 0)) {
+    tabExt.hidden = true;
+    tabDias.hidden = true;
+    toggle(byId("msg-resumo-vazio"), true);
+    return;
+  }
+  toggle(byId("msg-resumo-vazio"), false);
+
+  renderTable(
+    tabExt,
+    rel.extremos.map((e) => ({
+      cells: [e.indicador, fmt1(e.valor), e.quando ?? "—"],
+    })),
+  );
+
+  const linhasDias: RowDef[] = rel.dias.map((d) => ({
+    cells: [
+      d.date !== null ? formatarDataISO(d.date) : "—",
+      fmt1(d.temp_min),
+      fmt1(d.temp_avg),
+      fmt1(d.temp_max),
+      fmt1(d.humidity_avg),
+      fmt1(d.precip_total),
+      fmt1(d.wind_max),
+    ],
+  }));
+  if (rel.total !== null) {
+    linhasDias.push({
+      className: "row-total",
+      cells: [
+        "Total / Média",
+        fmt1(rel.total.temp_min),
+        fmt1(rel.total.temp_avg),
+        fmt1(rel.total.temp_max),
+        fmt1(rel.total.humidity_avg),
+        fmt1(rel.total.precip_total),
+        fmt1(rel.total.wind_max),
+      ],
+    });
+  }
+  renderTable(tabDias, linhasDias);
 }
 
 // ── Orquestração ────────────────────────────────────────────────────────────
@@ -271,9 +356,10 @@ async function carregar(city: string, days: number): Promise<void> {
   toggle(byId("msg-sem-municipio"), false);
 
   const params = new URLSearchParams({ city, days: String(days) });
-  const [serieResp, padraoResp] = await Promise.all([
+  const [serieResp, padraoResp, relResp] = await Promise.all([
     fetch(`/api/v1/horario/serie?${params.toString()}`),
     fetch(`/api/v1/horario/padrao-24h?${params.toString()}`),
+    fetch(`/api/v1/relatorio-horario/dados?${params.toString()}`),
   ]);
 
   if (!serieResp.ok || !padraoResp.ok) {
@@ -287,6 +373,7 @@ async function carregar(city: string, days: number): Promise<void> {
 
   const serie = (await serieResp.json()) as SerieResponse;
   const padrao = (await padraoResp.json()) as Padrao24hResponse;
+  const rel = relResp.ok ? ((await relResp.json()) as RelHorarioResponse) : null;
 
   if (serie.max_date === null) {
     toggle(byId("msg-sem-cidade"), true);
@@ -303,6 +390,7 @@ async function carregar(city: string, days: number): Promise<void> {
   renderSerie(serie.rows);
   renderVento(serie.rows);
   renderPadrao(padrao.rows, days);
+  renderResumoTabular(rel);
 }
 
 export function initHorario(): void {

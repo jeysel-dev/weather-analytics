@@ -10,6 +10,7 @@
 
 import { fmt1, formatarDataISO } from "../format";
 import { CLASS_COLORS, CLASS_LABELS_PT } from "../labels";
+import { renderTable } from "../table";
 import { byId, chartFor, setText, toggle } from "../ui";
 
 interface RankItem {
@@ -26,6 +27,14 @@ interface HeatRow {
   date: string;
   mesoregion: string | null;
   avg_precip: number | null;
+}
+interface ChuvaTabelaRow {
+  city_name: string;
+  mesoregion: string | null;
+  precip_acumulada: number | null;
+  dias_chuva: number;
+  maior_dia_mm: number | null;
+  maior_dia_data: string | null;
 }
 
 // Paleta categórica para as macrorregiões no ranking (o Streamlit deixa o
@@ -111,7 +120,7 @@ function renderRanking(rows: RankItem[], meso: string, days: number): void {
   );
 }
 
-// ── Distribuição por intensidade ────────────────────────────────────────────
+// ── Distribuição por intensidade (barras horizontais — substitui pizza) ─────
 function renderIntensidade(rows: IntRow[], days: number): void {
   setText("intensidade-titulo", `Distribuição por intensidade — últimos ${days} dias`);
   const chart = chartFor("chart-intensidade");
@@ -122,25 +131,42 @@ function renderIntensidade(rows: IntRow[], days: number): void {
     return;
   }
   toggle(byId("msg-intensidade-vazio"), false);
+
+  const total = rows.reduce((acc, r) => acc + r.qtd, 0) || 1;
+  const ordenados = [...rows].sort((a, b) => a.qtd - b.qtd); // maior no topo
+  const labels = ordenados.map((r) => CLASS_LABELS_PT[r.precipitation_class ?? "—"] ?? r.precipitation_class ?? "—");
+
   chart.setOption(
     {
-      tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-      legend: { orient: "vertical", right: "6%", top: "middle" },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (params: Array<{ name: string; value: number }>) => {
+          const item = params[0];
+          if (!item) return "";
+          const pct = ((item.value / total) * 100).toFixed(1);
+          return `${item.name}: <strong>${item.value.toLocaleString("pt-BR")}</strong> município-dias (${pct}%)`;
+        },
+      },
+      grid: { left: 16, right: 96, top: 16, bottom: 24, containLabel: true },
+      xAxis: { type: "value", name: "Município-dias" },
+      yAxis: { type: "category", data: labels },
       series: [
         {
-          type: "pie",
-          radius: ["38%", "72%"],
-          center: ["38%", "50%"],
-          avoidLabelOverlap: true,
-          label: { formatter: "{b}\n{d}%" },
-          data: rows.map((r) => {
+          type: "bar",
+          data: ordenados.map((r) => {
             const cru = r.precipitation_class ?? "—";
             return {
-              name: CLASS_LABELS_PT[cru] ?? cru,
               value: r.qtd,
               itemStyle: { color: CLASS_COLORS[cru] },
             };
           }),
+          label: {
+            show: true,
+            position: "right",
+            formatter: (p: { value: number }) =>
+              `${p.value.toLocaleString("pt-BR")} (${((p.value / total) * 100).toFixed(1)}%)`,
+          },
         },
       ],
     },
@@ -192,6 +218,32 @@ function renderHeatmap(rows: HeatRow[], days: number): void {
   );
 }
 
+// ── Tabela de chuva acumulada (integrada do antigo /relatorio-chuva-acumulada)
+function renderTabelaChuva(rows: ChuvaTabelaRow[], days: number): void {
+  setText("tabela-chuva-titulo", `Detalhamento de chuva acumulada — últimos ${days} dias (Top 20)`);
+  const tabela = byId<HTMLTableElement>("tabela-chuva-acumulada");
+  if (tabela === null) return;
+  if (rows.length === 0) {
+    tabela.hidden = true;
+    toggle(byId("msg-tabela-chuva-vazia"), true);
+    return;
+  }
+  toggle(byId("msg-tabela-chuva-vazia"), false);
+  renderTable(
+    tabela,
+    rows.slice(0, 20).map((r) => ({
+      cells: [
+        r.city_name,
+        r.mesoregion ?? "—",
+        fmt1(r.precip_acumulada),
+        String(r.dias_chuva),
+        fmt1(r.maior_dia_mm),
+        r.maior_dia_data !== null ? formatarDataISO(r.maior_dia_data) : "—",
+      ],
+    })),
+  );
+}
+
 // ── Orquestração ────────────────────────────────────────────────────────────
 function clampDias(raw: string): number {
   const n = Number.parseInt(raw, 10);
@@ -201,10 +253,11 @@ function clampDias(raw: string): number {
 
 async function carregar(meso: string, days: number): Promise<void> {
   const mesoQs = meso === "Todas" ? "" : `&meso=${encodeURIComponent(meso)}`;
-  const [rankResp, intResp, heatResp] = await Promise.all([
+  const [rankResp, intResp, heatResp, tabResp] = await Promise.all([
     fetch(`/api/v1/precipitacao/ranking?days=${days}${mesoQs}`),
     fetch(`/api/v1/precipitacao/intensidade?days=${days}${mesoQs}`),
     fetch(`/api/v1/precipitacao/heatmap-mesorregiao?days=${days}`),
+    fetch(`/api/v1/relatorio-chuva-acumulada/dados?dias=${days}${mesoQs}`),
   ]);
   if (!rankResp.ok || !intResp.ok || !heatResp.ok) {
     const status = [rankResp, intResp, heatResp].find((r) => !r.ok)?.status ?? 0;
@@ -215,6 +268,9 @@ async function carregar(meso: string, days: number): Promise<void> {
   renderRanking(((await rankResp.json()) as { rows: RankItem[] }).rows, meso, days);
   renderIntensidade(((await intResp.json()) as { rows: IntRow[] }).rows, days);
   renderHeatmap(((await heatResp.json()) as { rows: HeatRow[] }).rows, days);
+  if (tabResp.ok) {
+    renderTabelaChuva(((await tabResp.json()) as { rows: ChuvaTabelaRow[] }).rows, days);
+  }
 }
 
 export function initPrecipitacao(): void {

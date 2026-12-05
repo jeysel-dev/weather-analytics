@@ -44,4 +44,24 @@
   <div id="chart-heatmap" class="chart chart--heavy" style="width: 100%; height: 300px"></div>
   <p class="chart-mobile-note">Este gráfico tem melhor visualização em uma tela maior. Acesse por um computador para ver o mapa de calor completo.</p>
 </section>
+
+<section>
+  <h2 id="tabela-chuva-titulo">Detalhamento de chuva acumulada por município</h2>
+  <p id="msg-tabela-chuva-vazia" hidden>Sem registros de chuva acumulada no período.</p>
+  <div class="data-table">
+    <table id="tabela-chuva-acumulada" hidden>
+      <thead>
+        <tr>
+          <th>Município</th>
+          <th>Macrorregião</th>
+          <th class="col-num">Acumulado (mm)</th>
+          <th class="col-num">Dias com chuva</th>
+          <th class="col-num">Maior dia (mm)</th>
+          <th>Data do pico</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

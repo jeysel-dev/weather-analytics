@@ -189,33 +189,6 @@ PAGES: tuple[Page, ...] = (
         menu_position=9,
         menu_group="Relatórios",
     ),
-    Page(
-        path="/relatorio-extremos",
-        template="relatorio-extremos.html",
-        page_id="relatorio-extremos",
-        menu_label="Extremos e Recordes",
-        menu_icon="🏆",
-        menu_position=10,
-        menu_group="Relatórios",
-    ),
-    Page(
-        path="/relatorio-chuva-acumulada",
-        template="relatorio-chuva-acumulada.html",
-        page_id="relatorio-chuva-acumulada",
-        menu_label="Chuva Acumulada",
-        menu_icon="🌧️",
-        menu_position=11,
-        menu_group="Relatórios",
-    ),
-    Page(
-        path="/relatorio-horario",
-        template="relatorio-horario.html",
-        page_id="relatorio-horario",
-        menu_label="Detalhamento Horário",
-        menu_icon="🕐",
-        menu_position=12,
-        menu_group="Relatórios",
-    ),
 )
 
 
@@ -285,7 +258,15 @@ def _make_legacy_redirect(target: str):
     return _redirect
 
 
-for _old_path, _new_path in LEGACY_STREAMLIT_REDIRECTS.items():
+# ── Redirects das páginas consolidadas (ADR-002) ─────────────────────────────
+CONSOLIDATED_REPORT_REDIRECTS: dict[str, str] = {
+    "/relatorio-extremos": "/",
+    "/relatorio-chuva-acumulada": "/precipitacao",
+    "/relatorio-horario": "/horario",
+}
+
+
+for _old_path, _new_path in {**LEGACY_STREAMLIT_REDIRECTS, **CONSOLIDATED_REPORT_REDIRECTS}.items():
     app.add_api_route(
         _old_path,
         _make_legacy_redirect(_new_path),

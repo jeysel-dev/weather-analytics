@@ -21,6 +21,8 @@ original:
 
 import datetime
 import os
+import threading
+import time
 from decimal import Decimal
 from functools import lru_cache
 
@@ -118,15 +120,31 @@ def query(sql: str, params: dict | None = None) -> list[dict]:
     return out
 
 
+_META_TTL_SECONDS = int(os.environ.get("BIGQUERY_META_TTL_SECONDS", "300"))
+_META_CACHE: dict[tuple[str, str], tuple[float, object]] = {}
+_META_LOCK = threading.Lock()
+
+
+def _cached_meta(kind: str, table: str, sql: str):
+    key = (kind, table)
+    now = time.monotonic()
+    with _META_LOCK:
+        cached = _META_CACHE.get(key)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+    rows = query(sql)
+    val = rows[0][kind] if rows else None
+    with _META_LOCK:
+        _META_CACHE[key] = (now + _META_TTL_SECONDS, val)
+    return val
+
+
 def max_date(table: str):
     """Última `date` disponível na tabela — âncora de filtros de período no
-    dado real, não em `CURRENT_DATE()` (o pipeline roda por lote e pode
-    ficar dias/semanas parado; ver CLAUDE.md)."""
-    rows = query(f"SELECT MAX(date) AS max_date FROM {tbl(table)}")
-    return rows[0]["max_date"] if rows else None
+    dado real, não em `CURRENT_DATE()`, com cache TTL curto em processo."""
+    return _cached_meta("max_date", table, f"SELECT MAX(date) AS max_date FROM {tbl(table)}")
 
 
 def min_date(table: str):
-    """Primeira `date` disponível na tabela."""
-    rows = query(f"SELECT MIN(date) AS min_date FROM {tbl(table)}")
-    return rows[0]["min_date"] if rows else None
+    """Primeira `date` disponível na tabela, com cache TTL curto em processo."""
+    return _cached_meta("min_date", table, f"SELECT MIN(date) AS min_date FROM {tbl(table)}")

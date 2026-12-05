@@ -6,8 +6,6 @@
 // `compartilharWhatsapp` para montar o link wa.me/ no #btn-compartilhar
 // (markup em api/app/templates/_share_button.html).
 
-const DOMINIO_PUBLICO = "https://weather.jeysel.dev";
-
 export function lerURL(): URLSearchParams {
   return new URLSearchParams(window.location.search);
 }
@@ -24,7 +22,7 @@ export function compartilharWhatsapp(resumo: string, params: URLSearchParams): v
   const botao = document.getElementById("btn-compartilhar") as HTMLAnchorElement | null;
   if (botao === null) return;
   const qs = params.toString();
-  const url = `${DOMINIO_PUBLICO}${window.location.pathname}${qs === "" ? "" : `?${qs}`}`;
+  const url = `${window.location.origin}${window.location.pathname}${qs === "" ? "" : `?${qs}`}`;
   const msg = `${resumo}\nVeja o relatório completo: ${url}`;
   botao.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
   botao.hidden = false;

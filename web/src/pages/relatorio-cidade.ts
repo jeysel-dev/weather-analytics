@@ -59,7 +59,7 @@ interface RelatorioResponse {
   total_geral: SubtotalRow | null;
 }
 
-const DOMINIO_PUBLICO = "https://weather.jeysel.dev/relatorio-cidade";
+const DOMINIO_PUBLICO = `${window.location.origin}/relatorio-cidade`;
 
 let CIDADES_VALIDAS = new Set<string>();
 let MIN_DATE = "";

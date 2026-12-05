@@ -1,7 +1,7 @@
 import pytest
 from starlette.testclient import TestClient
 
-from app.main import LEGACY_STREAMLIT_REDIRECTS, app
+from app.main import CONSOLIDATED_REPORT_REDIRECTS, LEGACY_STREAMLIT_REDIRECTS, app
 
 # Espelha a tabela da spec 015; se o mapa mudar, o teste deve mudar junto.
 EXPECTED = {
@@ -38,3 +38,11 @@ def test_redirect_preserves_query_string() -> None:
         response.headers["location"]
         == "/relatorio-cidade?cidades=Florianopolis&inicio=2026-01-01"
     )
+
+
+@pytest.mark.parametrize(("old", "new"), CONSOLIDATED_REPORT_REDIRECTS.items())
+def test_consolidated_report_redirects_308(old: str, new: str) -> None:
+    with TestClient(app) as client:
+        response = client.get(old, follow_redirects=False)
+    assert response.status_code == 308
+    assert response.headers["location"] == new

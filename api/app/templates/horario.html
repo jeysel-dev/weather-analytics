@@ -39,6 +39,9 @@
   <button type="button" class="tab-btn" role="tab" data-tab="padrao" aria-selected="false">
     📊 Padrão 24h
   </button>
+  <button type="button" class="tab-btn" role="tab" data-tab="resumo" aria-selected="false">
+    📋 Resumo &amp; Extremos
+  </button>
 </div>
 
 <section id="tab-serie" class="tab-panel" role="tabpanel" aria-label="Temperatura & Umidade">
@@ -53,7 +56,41 @@
 
 <section id="tab-padrao" class="tab-panel" role="tabpanel" aria-label="Padrão 24h" hidden>
   <p id="msg-padrao-vazio" hidden>Sem dados suficientes para calcular o padrão horário.</p>
-  <div id="chart-padrao" class="chart" style="width: 100%; height: 400px"></div>
+  <div id="chart-padrao" class="chart" style="width: 100%; height: 520px"></div>
   <p id="padrao-caption" class="page-caption" hidden></p>
+</section>
+
+<section id="tab-resumo" class="tab-panel" role="tabpanel" aria-label="Resumo e Extremos" hidden>
+  <p id="msg-resumo-vazio" hidden>Sem dados horários para o resumo tabular.</p>
+  <h3>Extremos do período</h3>
+  <div class="data-table">
+    <table id="tabela-horario-extremos" hidden>
+      <thead>
+        <tr>
+          <th>Indicador</th>
+          <th class="col-num">Valor</th>
+          <th>Instante</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <h3>Resumo diário</h3>
+  <div class="data-table">
+    <table id="tabela-horario-dias" hidden>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th class="col-num">Temp. Mín (°C)</th>
+          <th class="col-num">Temp. Méd (°C)</th>
+          <th class="col-num">Temp. Máx (°C)</th>
+          <th class="col-num">Umid. Méd (%)</th>
+          <th class="col-num">Chuva (mm)</th>
+          <th class="col-num">Vento Máx (km/h)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 </section>
 {% endblock %}

@@ -1,0 +1,9 @@
+# Linguist overrides para refletir o foco real em Analytics Engineering (dbt + BigQuery + Python)
+dbt/**/*.sql linguist-language=SQL
+deploy/**/*.sql linguist-language=SQL
+
+# Documentação e artefatos gerados não devem distorcer a barra de linguagens
+docs/** linguist-documentation
+web/package-lock.json linguist-vendored
+web/public/*.geojson linguist-vendored
+api/app/static/** linguist-generated=true
