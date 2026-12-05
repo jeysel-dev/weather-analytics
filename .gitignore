@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend / Node
+web/node_modules/
+api/app/static/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+pipeline/profiles.yml
+
+# Credenciais e ambiente local
+.env
+.env.prod
+api/.env
+secrets/
+*.json.key
