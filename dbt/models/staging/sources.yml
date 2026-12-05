@@ -1,18 +1,15 @@
 version: 2
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Sources — tabelas raw populadas pelo dag_weather_ingest (PostgreSQL → BigQuery)
+# Sources — tabelas raw populadas por pipeline/ingest.py (Open-Meteo → BigQuery)
 # ─────────────────────────────────────────────────────────────────────────────
 
 sources:
   - name: open_meteo
     description: >
-      Dados brutos coletados pelo collector.py da API Open-Meteo e gravados
-      no PostgreSQL (schema raw). O dag_weather_ingest replica essas tabelas
-      para o BigQuery (dataset weather_raw) de forma incremental.
-      Dev (target dev): dbt le do PostgreSQL weather_staging.raw.
-      Prod (target prod): dbt le do BigQuery weather_raw.
-      Nao modifique estas tabelas manualmente.
+      Dados brutos coletados da API Open-Meteo por `pipeline/ingest.py` e
+      gravados diretamente no BigQuery (dataset `weather_raw`).
+      Não modifique estas tabelas manualmente.
     database: "{{ env_var('DBT_SOURCE_DATABASE', 'weather_staging') }}"
     schema: "{{ env_var('DBT_SOURCE_SCHEMA', 'raw') }}"
     tags: ["source", "open-meteo"]

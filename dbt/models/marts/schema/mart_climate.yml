@@ -217,9 +217,10 @@ models:
   # ── mart_climate__alerts ───────────────────────────────────────────────────
   - name: mart_climate__alerts
     description: >
-      Eventos climáticos extremos detectados por localização e data.
-      Útil para dashboards de monitoramento, notificações e relatórios
-      de anomalias climáticas.
+      Eventos climáticos extremos detectados por localização, data e tipo de
+      alerta (1 linha por `(location_id, date, alert_type)`). Permite registrar
+      múltiplos eventos simultâneos no mesmo dia. Particionada por mês e
+      clusterizada por `severity`, `alert_type` e `mesoregion`.
     tags: ["marts", "daily", "alerts"]
     meta:
       layer: marts
@@ -227,7 +228,7 @@ models:
 
     columns:
       - name: surrogate_key
-        description: "Chave única da linha — hash de (location_id, date)."
+        description: "Chave única da linha — hash de (location_id, date, alert_type)."
         tests:
           - not_null
           - unique

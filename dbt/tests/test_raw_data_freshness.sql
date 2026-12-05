@@ -1,7 +1,7 @@
 -- tests/test_raw_data_freshness.sql
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Verifica se todas as localizações monitoradas receberam dados
--- nas últimas 25 horas (SLA do Airbyte).
+-- nas últimas 25 horas (SLA do pipeline diário).
 -- Retorna localizações com dados desatualizados.
 -- ─────────────────────────────────────────────────────────────────────────────
 

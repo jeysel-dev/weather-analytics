@@ -3,6 +3,9 @@
     materialized = 'incremental',
     unique_key = 'surrogate_key',
     incremental_strategy = 'merge',
+    incremental_predicates = [
+      "DBT_INTERNAL_DEST.date >= date_sub(current_date(), interval 90 day)"
+    ],
     on_schema_change = 'sync_all_columns',
     schema = 'marts',
     partition_by = {

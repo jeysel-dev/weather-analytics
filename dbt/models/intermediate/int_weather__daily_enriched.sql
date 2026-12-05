@@ -54,6 +54,20 @@ joined as (
         {% endif %} / 3600.0                                as daylight_hours,
 
        
+        -- Médias móveis em janela real de 30 dias calendário (resiliente a gaps)
+        {% if target.type == 'bigquery' %}
+        avg(d.temp_avg_c) over (
+            partition by d.location_id
+            order by unix_date(d.date)
+            range between 29 preceding and current row
+        )                                                   as temp_avg_30d_c,
+
+        avg(d.precipitation_mm) over (
+            partition by d.location_id
+            order by unix_date(d.date)
+            range between 29 preceding and current row
+        )                                                   as precip_avg_30d_mm,
+        {% else %}
         avg(d.temp_avg_c) over (
             partition by d.location_id
             order by d.date
@@ -65,6 +79,7 @@ joined as (
             order by d.date
             rows between 29 preceding and current row
         )                                                   as precip_avg_30d_mm,
+        {% endif %}
 
         
         d._extracted_at,

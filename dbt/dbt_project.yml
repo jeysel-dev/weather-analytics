@@ -30,11 +30,15 @@ vars:
   # Janela de rolling average para cálculo de anomalias (dias)
   anomaly_window_days: 30
 
-  # Limiares de alerta climático
-  alert_extreme_heat_threshold:  40   # °C
-  alert_frost_threshold:          0   # °C
-  alert_heavy_rain_threshold:    80   # mm/dia
-  alert_high_wind_threshold:     90   # km/h
+  # Limiares de alerta climático (consumidos por mart_climate__alerts)
+  alert_extreme_heat_threshold:   40   # °C
+  alert_frost_threshold:           0   # °C
+  alert_heavy_rain_threshold:     80   # mm/dia
+  alert_high_wind_threshold:      90   # km/h
+  alert_extreme_uv_threshold:     11   # índice UV (OMS)
+  alert_heat_anomaly_threshold:    5   # °C acima da média 30d
+  alert_cold_anomaly_threshold:   -5   # °C abaixo da média 30d
+  alert_precip_anomaly_threshold: 40   # mm acima da média 30d
 
 # ── Modelos ───────────────────────────────────────────────────────────────────
 models:
@@ -73,15 +77,6 @@ models:
 
       # Configurações específicas para BigQuery em produção
       +on_schema_change: "sync_all_columns"
-
-      # Particionamento e clustering para reduzir custo de queries no BigQuery
-      climate:
-        +partition_by:
-          field: date
-          data_type: date
-          granularity: month
-        +cluster_by: ["location_id", "year_month"]
-        +require_partition_filter: false
 
 # ── Seeds ─────────────────────────────────────────────────────────────────────
 seeds:

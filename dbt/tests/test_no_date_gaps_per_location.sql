@@ -1,7 +1,7 @@
 -- tests/test_no_date_gaps_per_location.sql
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Verifica se há dias faltando na série temporal de cada localização.
--- Lacunas maiores que 1 dia indicam falha no sync do Airbyte.
+-- Lacunas maiores que 1 dia indicam falha na ingestão diária.
 -- Retorna pares (location_id, date) onde existe um gap.
 -- ─────────────────────────────────────────────────────────────────────────────
 

@@ -8,8 +8,8 @@
 /*
   stg_weather__hourly
   ───────────────────
-  Limpeza e tipagem dos dados brutos horários vindos do Airbyte.
-  Fonte: raw.open_meteo_hourly (PostgreSQL staging)
+  Limpeza, deduplicação e tipagem dos dados brutos horários da API Open-Meteo.
+  Fonte: weather_raw.open_meteo_hourly (BigQuery)
 */
 
 with source as (

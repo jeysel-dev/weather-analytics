@@ -22,4 +22,7 @@ COPY dbt/      /app/dbt/
 # Valores sensíveis são injetados em runtime via variáveis de ambiente.
 RUN cp /app/pipeline/dbt_profiles.yml.example /app/pipeline/profiles.yml
 
+# Instala pacotes dbt no build da imagem (evita download em todo run do cron)
+RUN dbt deps --project-dir /app/dbt --profiles-dir /app/pipeline --no-use-colors
+
 CMD ["bash", "/app/pipeline/run_pipeline.sh"]
