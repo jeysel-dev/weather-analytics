@@ -20,9 +20,11 @@ Com a evolução incremental do dashboard, o menu chegou a 13 páginas com sobre
 - **`/relatorio-horario` → integrado a `/horario`**: adicionada a aba **Resumo & Extremos** ao lado dos gráficos horários; `/relatorio-horario` responde `308` para `/horario`.
 - O submenu **Relatórios** fica focado em 3 relatórios consolidados de alta utilidade: *Relatório por Cidade*, *Consolidado Mensal* e *Por Macrorregião*.
 
-### 2. Melhorias de visualização de dados
+### 2. Melhorias de visualização de dados e identidade visual
 - **Precipitação — Pizza → Barra horizontal:** como dias secos representam a maioria absoluta da série, fatias de `Forte` e `Extrema` ficavam ilegíveis na pizza. A barra horizontal ordenada exibe contagem absoluta e percentual lado a lado.
 - **Horário — 3 eixos Y → 2 painéis sincronizados:** o gráfico de padrão 24h foi dividido em dois grids ligados pelo mesmo `axisPointer` (superior: Temperatura + Umidade; inferior: Precipitação + Vento médio, aproveitando `avg_wind` já retornado pela API).
+- **Mapa coroplético de SC + Altitude × Temperatura (`/temperatura`):** malha municipal simplificada do IBGE (120 KB, 295/295 reconciliada com `locations.csv`) servida estaticamente em `web/public/sc-municipios.geojson` — evita dependência externa em runtime e mantém o arquivo fora do bundle JS principal. O mesmo endpoint `/api/v1/temperatura/mapa` retorna `altitude_m` (populada via Open-Meteo Elevation API) para o scatter plot Altitude × Temperatura sem request adicional.
+- **Exportação CSV e redesign visual:** botão de exportação CSV (UTF-8 com BOM) em `web/src/table.ts`, substituição integral de emojis por ícones SVG inline (`api/app/templates/_icons.html`), cards elevados e tema unificado ECharts Light/Dark (`web/src/ui.ts`).
 
 ### 3. Cache TTL curto para metadados de data na API
 - `max_date()` e `min_date()` em `api/app/utils/bigquery.py` agora usam cache em memória com TTL configurável (`BIGQUERY_META_TTL_SECONDS`, padrão 300s), evitando 3–4 scans redundantes de `SELECT MAX(date)` no BigQuery a cada carregamento de página.

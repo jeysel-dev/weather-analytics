@@ -82,10 +82,14 @@ dbt_date ──► dim_datas (table, calendário 2024–2030 + estações do Hem
 
 ## Execução do pipeline
 
-Rodado 1×/dia via `pipeline/run_pipeline.sh`:
+Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-core 1.12.8`, validado por `dbt parse` e `pytest` no CI):
 1. `python /app/pipeline/ingest.py` — coleta em lotes da Open-Meteo e grava no BigQuery apenas se a taxa de falhas ficar abaixo de `INGEST_MAX_FAILURE_RATE` (10%). Aborta o job em caso de erro crítico.
 2. `dbt source freshness` — verifica SLA de atualização (`warn_after: 25h`, `error_after: 49h`).
 3. `dbt build` — executa `seed`, `run` e `test` em ordem de DAG (falhas em `staging` bloqueiam a atualização dos `marts`). Os pacotes dbt são instalados no build da imagem (`pipeline/Dockerfile`).
+
+### Enriquecimento geográfico (`seeds.locations` e malha IBGE)
+- `dbt/seeds/locations.csv` contém os 295 municípios de SC com `altitude_m` real (obtida via Open-Meteo Elevation API) e macrorregião (crosswalk FECAM/SAS).
+- `web/public/sc-municipios.geojson` armazena a malha simplificada do IBGE (120 KB), reconciliada 295/295 com `locations.csv` e servida estaticamente em `/static/api/sc-municipios.geojson` (carregada sob demanda na página `/temperatura`, fora do bundle JS principal).
 
 ## Credenciais GCP — privilégio mínimo
 
@@ -101,6 +105,11 @@ Rodado 1×/dia via `pipeline/run_pipeline.sh`:
   - `max_date()` / `min_date()`: cache em memória com TTL configurável (`BIGQUERY_META_TTL_SECONDS`, padrão `300s`).
   - Demais queries analíticas: sem cache de aplicação, aproveitando o cache server-side de 24h do BigQuery para SQL parametrizado idêntico.
 - **Rotas e menu:** fonte única em `PAGES` (`api/app/main.py`). URLs antigas do Streamlit e páginas consolidadas respondem `308` preservando a query string.
+- **Padrão visual e DataViz:**
+  - Ícones via biblioteca SVG interna (`api/app/templates/_icons.html`, estilo Lucide, sem emojis de sistema e sem CDN externo).
+  - Tema unificado ECharts Light/Dark (`weather-light` / `weather-dark`) centralizado em `web/src/ui.ts`.
+  - Exportação CSV (UTF-8 com BOM) nas tabelas de relatório em `web/src/table.ts`.
+  - Observabilidade e sazonalidade expostas na Home via `/api/v1/ref/pipeline-health` e `/api/v1/temperatura/sazonal` (join com `dim_datas`).
 - **`generate_schema_name`:** macro em `dbt/macros/weather_utils.sql` materializa schemas exatamente como configurados (`staging`, `intermediate`, `marts`, `seeds`), sem prefixo do dataset base.
 - **`mesoregion`:** contém as 8 macrorregiões de Santa Catarina (crosswalk FECAM/SAS no seed `locations.csv`); o nome da coluna é preservado por compatibilidade histórica.
 
