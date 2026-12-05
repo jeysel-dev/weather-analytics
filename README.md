@@ -7,6 +7,8 @@ Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos di�
 
 🔗 **Aplicação em produção:** [https://weather.jeysel.dev](https://weather.jeysel.dev)
 
+![Dashboard Weather Analytics — Home](docs/images/home-weather.png)
+
 ---
 
 ## Arquitetura e Linhagem de Dados
@@ -75,14 +77,14 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 
 ## Dashboard (10 Páginas)
 
-- **Início (`/`):** KPIs gerais + tabela de **Extremos e Recordes dos últimos 30 dias em SC**.
-- **Temperatura (`/temperatura`):** rankings de calor/frio, tendência por macrorregião e heatmap de anomalia térmica.
+- **Início (`/`):** KPIs gerais, tabela de **Extremos e Recordes dos últimos 30 dias em SC**, **Sazonalidade via `dim_datas`** e **Observabilidade do pipeline**.
+- **Temperatura (`/temperatura`):** **Mapa coroplético de SC (295 municípios)**, rankings de calor/frio, tendência por macrorregião, heatmap de anomalia térmica e **dispersão Altitude × Temperatura**.
 - **Precipitação (`/precipitacao`):** ranking acumulado, distribuição por intensidade em barras horizontais, heatmap regional e tabela detalhada (Top 20).
 - **Alertas (`/alertas`):** resumo por severidade, ocorrências por tipo, ranking de municípios e histórico filtrável.
 - **Horário (`/horario`):** séries horárias, padrão 24h em 2 painéis sincronizados e aba **Resumo & Extremos**.
 - **Cidades (`/cidades`):** perfil completo de um município (temperatura, chuva, vento, UV e alertas).
 - **Comparativo (`/comparativo`):** até 3 cidades lado a lado, heatmap de chuva e comparação *Dia vs. Média Histórica*.
-- **Relatórios:** *Relatório por Cidade* (`/relatorio-cidade`), *Consolidado Mensal* (`/relatorio-mensal`) e *Por Macrorregião* (`/relatorio-macrorregiao`), com deep links na URL.
+- **Relatórios:** *Relatório por Cidade* (`/relatorio-cidade`), *Consolidado Mensal* (`/relatorio-mensal`) e *Por Macrorregião* (`/relatorio-macrorregiao`), com deep links na URL e **exportação CSV**.
 
 ---
 
