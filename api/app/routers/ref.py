@@ -26,7 +26,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
-from app.schemas.ref import AlertsMetaResponse, DailyMetaResponse
+from app.schemas.ref import AlertsMetaResponse, DailyMetaResponse, PipelineHealthResponse
 from app.utils.bigquery import max_date, min_date, query, tbl
 
 router = APIRouter(prefix="/ref", tags=["ref"])
@@ -133,3 +133,30 @@ def get_alerts_meta() -> AlertsMetaResponse:
     """`MIN(date)` / `MAX(date)` de `mart_climate__alerts`. Mart vazia ->
     ambos nulos, não erro (spec 014, Casos de Borda)."""
     return AlertsMetaResponse(min_date=min_date(_ALERTS), max_date=max_date(_ALERTS))
+
+
+@router.get("/pipeline-health", response_model=PipelineHealthResponse)
+def get_pipeline_health() -> PipelineHealthResponse:
+    """Observabilidade da camada marts: frescor, cobertura municipal e volume."""
+    anchor = max_date(_DAILY)
+    expected = len(_cidades())
+    if anchor is None:
+        return PipelineHealthResponse(total_expected_cities=expected)
+    rows = query(
+        f"""
+        SELECT
+          MAX(_extracted_at) AS last_extracted_at,
+          COUNT(*) AS total_daily_rows,
+          COUNT(DISTINCT IF(date = @max_date, location_id, NULL)) AS cities_on_last_date
+        FROM {tbl(_DAILY)}
+        """,
+        params={"max_date": anchor},
+    )
+    row = rows[0] if rows else {}
+    return PipelineHealthResponse(
+        last_date=anchor,
+        last_extracted_at=row.get("last_extracted_at"),
+        cities_on_last_date=int(row.get("cities_on_last_date") or 0),
+        total_expected_cities=expected,
+        total_daily_rows=int(row.get("total_daily_rows") or 0),
+    )

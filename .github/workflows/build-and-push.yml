@@ -13,7 +13,42 @@ permissions:
   packages: write
 
 jobs:
+  test-pipeline:
+    name: Testes unitários do pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dependências de teste
+        run: pip install pytest requests google-cloud-bigquery
+      - name: Executa pytest em pipeline/tests
+        env:
+          PYTHONPATH: pipeline
+        run: pytest -v pipeline/tests
+
+  dbt-parse:
+    name: Validação de parse do projeto dbt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instala dbt-bigquery
+        run: pip install dbt-bigquery==1.7.8
+      - name: Valida sintaxe Jinja, refs e schemas YAML (dbt parse)
+        env:
+          GCP_PROJECT_ID: ci-dummy-project
+          GOOGLE_APPLICATION_CREDENTIALS_PIPELINE: /tmp/dummy.json
+        run: |
+          cp pipeline/dbt_profiles.yml.example pipeline/profiles.yml
+          dbt deps  --project-dir dbt --profiles-dir pipeline --no-use-colors
+          dbt parse --project-dir dbt --profiles-dir pipeline --no-use-colors
+
   build-and-push-pipeline:
+    needs: [test-pipeline, dbt-parse]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -48,3 +48,29 @@ class AnomaliaResponse(BaseModel):
     `meso` não se aplica a este endpoint, paridade com o Streamlit)."""
 
     rows: list[AnomaliaRow] = Field(default_factory=list)
+
+
+class MapaRow(BaseModel):
+    city_name: str
+    mesoregion: str | None = None
+    temp_avg: float | None = None
+    temp_max: float | None = None
+    temp_min: float | None = None
+    precip_total: float | None = None
+
+
+class MapaResponse(BaseModel):
+    rows: list[MapaRow] = Field(default_factory=list)
+
+
+class SazonalRow(BaseModel):
+    estacao: str
+    temp_max_media: float | None = None
+    temp_media: float | None = None
+    temp_min_media: float | None = None
+    amplitude_media: float | None = None
+    precip_media_dia: float | None = None
+
+
+class SazonalResponse(BaseModel):
+    rows: list[SazonalRow] = Field(default_factory=list)

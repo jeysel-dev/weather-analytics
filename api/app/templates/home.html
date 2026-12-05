@@ -5,9 +5,9 @@
   <p class="eyebrow">Painel de clima · Santa Catarina</p>
   <p class="lead">
     Dados climáticos diários e horários dos municípios de Santa Catarina,
-    coletados a partir da API Open-Meteo. Várias visões do mesmo dado:
-    tendências por região, extremos por cidade, alertas automáticos,
-    comparações lado a lado e relatórios consolidados.
+    coletados a partir da API Open-Meteo. Tendências por macrorregião,
+    extremos por cidade, alertas automáticos, comparações lado a lado e
+    relatórios consolidados.
   </p>
 </section>
 
@@ -18,21 +18,58 @@
   <div class="kpi"><span class="kpi-value" id="kpi-ultima-atualizacao">—</span><span class="kpi-label">Última atualização</span></div>
 </section>
 
+<section>
+  <h2>🏆 Extremos e recordes — últimos 30 dias em SC</h2>
+  <p class="section-desc">Principais marcas registradas no estado na janela mais recente.</p>
+  <div class="data-table">
+    <table id="tabela-home-extremos" hidden>
+      <thead>
+        <tr>
+          <th>Indicador</th>
+          <th class="col-num">Valor</th>
+          <th>Município</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>🍂 Sazonalidade em Santa Catarina</h2>
+  <p class="section-desc">Médias históricas por estação do Hemisfério Sul (cruzamento de <code>mart_climate__daily_facts</code> com <code>dim_datas</code>).</p>
+  <div class="data-table">
+    <table id="tabela-home-sazonal" hidden>
+      <thead>
+        <tr>
+          <th>Estação</th>
+          <th class="col-num">Temp. Máx. Média (°C)</th>
+          <th class="col-num">Temp. Média (°C)</th>
+          <th class="col-num">Temp. Mín. Média (°C)</th>
+          <th class="col-num">Amplitude Média (°C)</th>
+          <th class="col-num">Chuva Média/Dia (mm)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
 <section class="findings">
   <div class="finding-card finding-accent">
-    <div class="finding-label">Fonte dos dados</div>
-    <p class="finding-desc">
-      Coleta automática via Open-Meteo, processada por um pipeline próprio
-      (BigQuery + dbt) em camadas de staging, intermediate e marts, sem
-      custo de licença de dado.
+    <div class="finding-label">Qualidade &amp; observabilidade do pipeline</div>
+    <p class="finding-desc" id="home-pipeline-health">
+      Coleta automática via Open-Meteo, processada por pipeline próprio
+      (BigQuery + dbt) com <code>dbt build</code> e testes de qualidade diários.
     </p>
   </div>
   <div class="finding-card">
     <div class="finding-label">Frequência de atualização</div>
     <p class="finding-desc">
-      O pipeline roda em lote, normalmente uma vez ao dia. Todos os
-      filtros de período neste site ancoram na última data com dado real
-      — nunca no relógio do servidor.
+      O pipeline roda em lote, uma vez ao dia. Todos os filtros de período
+      neste site ancoram na última data com dado real — nunca no relógio do
+      servidor.
     </p>
   </div>
 </section>
@@ -43,11 +80,11 @@
   <div class="link-grid">
     <a class="link-card" href="/temperatura">
       <div class="link-card-title">🌡️ Temperatura</div>
-      <div class="link-card-desc">Rankings de calor e frio, tendência por macrorregião, mapa de anomalia térmica.</div>
+      <div class="link-card-desc">Rankings de calor e frio, tendência por macrorregião e mapa de anomalia térmica.</div>
     </a>
     <a class="link-card" href="/precipitacao">
       <div class="link-card-title">🌧️ Precipitação</div>
-      <div class="link-card-desc">Ranking de chuva acumulada, distribuição por intensidade, mapa de chuva por região.</div>
+      <div class="link-card-desc">Ranking e tabela de chuva acumulada, distribuição por intensidade e mapa por região.</div>
     </a>
     <a class="link-card" href="/alertas">
       <div class="link-card-title">🚨 Alertas</div>
@@ -55,7 +92,7 @@
     </a>
     <a class="link-card" href="/horario">
       <div class="link-card-title">🕐 Horário</div>
-      <div class="link-card-desc">Padrão de temperatura, umidade, vento e chuva hora a hora, por município.</div>
+      <div class="link-card-desc">Padrão de temperatura, umidade, vento e chuva hora a hora, com resumo tabular de extremos.</div>
     </a>
     <a class="link-card" href="/cidades">
       <div class="link-card-title">🏙️ Cidades</div>
@@ -63,11 +100,11 @@
     </a>
     <a class="link-card" href="/comparativo">
       <div class="link-card-title">🔍 Comparativo</div>
-      <div class="link-card-desc">Compare até 3 cidades lado a lado, veja o mapa de chuva por região, ou um dia contra a média histórica.</div>
+      <div class="link-card-desc">Compare até 3 cidades lado a lado, veja o mapa de chuva por região ou um dia contra a média histórica.</div>
     </a>
     <a class="link-card" href="/relatorio-cidade">
       <div class="link-card-title">📋 Relatório por Cidade</div>
-      <div class="link-card-desc">Tabela consolidada por período, pronta pra compartilhar via WhatsApp.</div>
+      <div class="link-card-desc">Tabela consolidada por período, pronta para compartilhar.</div>
     </a>
     <a class="link-card" href="/relatorio-mensal">
       <div class="link-card-title">📅 Consolidado Mensal</div>
@@ -76,18 +113,6 @@
     <a class="link-card" href="/relatorio-macrorregiao">
       <div class="link-card-title">🗺️ Por Macrorregião</div>
       <div class="link-card-desc">Panorama das 8 macrorregiões num período: médias, chuva e nº de alertas.</div>
-    </a>
-    <a class="link-card" href="/relatorio-extremos">
-      <div class="link-card-title">🏆 Extremos e Recordes</div>
-      <div class="link-card-desc">Os recordes do período — maior máxima, menor mínima, maior chuva e rajada — com cidade e data.</div>
-    </a>
-    <a class="link-card" href="/relatorio-chuva-acumulada">
-      <div class="link-card-title">🌧️ Chuva Acumulada</div>
-      <div class="link-card-desc">Ranking de precipitação acumulada por cidade, com dias de chuva e o maior volume diário.</div>
-    </a>
-    <a class="link-card" href="/relatorio-horario">
-      <div class="link-card-title">🕐 Detalhamento Horário</div>
-      <div class="link-card-desc">Extremos do período (com o horário) e resumo diário a partir do dado horário de um município.</div>
     </a>
   </div>
 </section>

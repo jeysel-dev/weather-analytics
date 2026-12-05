@@ -6,7 +6,7 @@ e `max_date` de uma mart, ambos nulos quando a tabela está vazia (spec 014,
 Casos de Borda).
 """
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -27,3 +27,13 @@ class AlertsMetaResponse(BaseModel):
 
     min_date: date | None = Field(None, description="Primeira data com alerta (nula se a mart está vazia)")
     max_date: date | None = Field(None, description="Última data com alerta (nula se a mart está vazia)")
+
+
+class PipelineHealthResponse(BaseModel):
+    """Métricas de observabilidade e frescor da camada marts."""
+
+    last_date: date | None = None
+    last_extracted_at: datetime | None = None
+    cities_on_last_date: int = 0
+    total_expected_cities: int = 0
+    total_daily_rows: int = 0

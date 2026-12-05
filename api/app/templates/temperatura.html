@@ -27,6 +27,23 @@
 
 <p id="temp-erro" class="page-subtitle" hidden></p>
 
+<section>
+  <h2 id="mapa-titulo">🗺️ Mapa climático de Santa Catarina — últimos 7 dias</h2>
+  <div class="filter-bar" style="margin-bottom: 0.75rem">
+    <div class="filter-field">
+      <label for="filtro-metrica-mapa">Indicador no mapa</label>
+      <select id="filtro-metrica-mapa" name="metrica_mapa">
+        <option value="temp_avg">Temperatura média (°C)</option>
+        <option value="temp_max">Temperatura máxima média (°C)</option>
+        <option value="temp_min">Temperatura mínima média (°C)</option>
+        <option value="precip_total">Chuva acumulada (mm)</option>
+      </select>
+    </div>
+  </div>
+  <p id="msg-mapa-vazio" hidden>Sem dados municipais disponíveis para o mapa.</p>
+  <div id="chart-mapa-sc" class="chart" style="width: 100%; height: 460px"></div>
+</section>
+
 <div class="ranking-grid">
   <section>
     <h2 id="quentes-titulo">🔥 Municípios mais quentes — últimos 7 dias</h2>

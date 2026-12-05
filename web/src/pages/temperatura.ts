@@ -8,6 +8,8 @@
 // Lista de macrorregiões e caption de data vêm da camada de referência
 // (spec 014): /api/v1/ref/mesorregioes e /api/v1/ref/daily-meta.
 
+import * as echarts from "echarts";
+
 import { fmt1, formatarDataISO } from "../format";
 import { byId, chartFor, setText, toggle } from "../ui";
 
@@ -30,6 +32,26 @@ interface AnomaliaRow {
   mesoregion: string | null;
   anomaly: number | null;
 }
+interface MapaRow {
+  city_name: string;
+  mesoregion: string | null;
+  temp_avg: number | null;
+  temp_max: number | null;
+  temp_min: number | null;
+  precip_total: number | null;
+}
+
+type MetricaMapa = "temp_avg" | "temp_max" | "temp_min" | "precip_total";
+
+const MAPA_META: Record<MetricaMapa, { label: string; unit: string; colors: string[] }> = {
+  temp_avg: { label: "Temp. média", unit: "°C", colors: ["#2166ac", "#92c5de", "#fddbc7", "#f4a582", "#b2182b"] },
+  temp_max: { label: "Temp. máx. média", unit: "°C", colors: ["#fee0d2", "#fc9272", "#ef3b2c", "#a50f15"] },
+  temp_min: { label: "Temp. mín. média", unit: "°C", colors: ["#08306b", "#4292c6", "#9ecae1", "#deebf7"] },
+  precip_total: { label: "Chuva acumulada", unit: "mm", colors: ["#f7fbff", "#6baed6", "#2171b5", "#08306b"] },
+};
+
+let scMapaRegistrado = false;
+let ultimoMapaRows: MapaRow[] = [];
 
 const tempFormatter = (value: unknown): string =>
   `${fmt1(typeof value === "number" ? value : Number(value))}°C`;
@@ -247,7 +269,91 @@ async function carregarAnomalia(days: number): Promise<void> {
   renderAnomalia(dados.rows);
 }
 
-function carregar(meso: string, days: number): void {
+async function garantirMapaSC(): Promise<boolean> {
+  if (scMapaRegistrado) return true;
+  const resp = await fetch("/static/api/sc-municipios.geojson");
+  if (!resp.ok) return false;
+  const geo = (await resp.json()) as Parameters<typeof echarts.registerMap>[1];
+  echarts.registerMap("SC", geo);
+  scMapaRegistrado = true;
+  return true;
+}
+
+function renderMapa(rows: MapaRow[], metrica: MetricaMapa): void {
+  const chart = chartFor("chart-mapa-sc");
+  if (chart === null) return;
+  if (rows.length === 0) {
+    toggle(byId("msg-mapa-vazio"), true);
+    chart.clear();
+    return;
+  }
+  toggle(byId("msg-mapa-vazio"), false);
+
+  const meta = MAPA_META[metrica];
+  const valores = rows
+    .map((r) => r[metrica])
+    .filter((v): v is number => typeof v === "number");
+  const minVal = valores.length > 0 ? Math.min(...valores) : 0;
+  const maxVal = valores.length > 0 ? Math.max(...valores) : 1;
+  const porCidade = new Map(rows.map((r) => [r.city_name, r]));
+
+  chart.setOption(
+    {
+      tooltip: {
+        trigger: "item",
+        formatter: (p: { name: string }) => {
+          const row = porCidade.get(p.name);
+          if (!row) return `${p.name}: sem dados`;
+          return [
+            `<strong>${row.city_name}</strong> (${row.mesoregion ?? "—"})`,
+            `Temp. média: ${fmt1(row.temp_avg)} °C`,
+            `Máx / Mín: ${fmt1(row.temp_max)} / ${fmt1(row.temp_min)} °C`,
+            `Chuva acumulada: ${fmt1(row.precip_total)} mm`,
+          ].join("<br/>");
+        },
+      },
+      visualMap: {
+        min: minVal,
+        max: maxVal === minVal ? minVal + 1 : maxVal,
+        calculable: true,
+        orient: "horizontal",
+        left: "center",
+        bottom: 4,
+        text: [`${fmt1(maxVal)} ${meta.unit}`, `${fmt1(minVal)} ${meta.unit}`],
+        inRange: { color: meta.colors },
+      },
+      series: [
+        {
+          name: meta.label,
+          type: "map",
+          map: "SC",
+          roam: true,
+          emphasis: { label: { show: false }, itemStyle: { areaColor: "#fbbf24" } },
+          data: rows.map((r) => ({ name: r.city_name, value: r[metrica] })),
+        },
+      ],
+    },
+    true,
+  );
+}
+
+async function carregarMapa(days: number, metrica: MetricaMapa): Promise<void> {
+  setText("mapa-titulo", `🗺️ Mapa climático de Santa Catarina — últimos ${days} dias`);
+  const [ok, resposta] = await Promise.all([
+    garantirMapaSC(),
+    fetch(`/api/v1/temperatura/mapa?days=${days}`),
+  ]);
+  if (!ok || !resposta.ok) {
+    toggle(byId("msg-mapa-vazio"), true);
+    return;
+  }
+  const dados = (await resposta.json()) as { rows: MapaRow[] };
+  ultimoMapaRows = dados.rows;
+  renderMapa(ultimoMapaRows, metrica);
+}
+
+function carregar(meso: string, days: number, metrica: MetricaMapa): void {
+  void carregarMapa(days, metrica);
   void carregarRankings(meso, days);
   void carregarTendencia(meso, days);
   void carregarAnomalia(days);
@@ -256,12 +362,21 @@ function carregar(meso: string, days: number): void {
 export function initTemperatura(): void {
   const select = byId<HTMLSelectElement>("filtro-mesorregiao");
   const diasInput = byId<HTMLInputElement>("filtro-dias");
+  const metricaSelect = byId<HTMLSelectElement>("filtro-metrica-mapa");
   if (select === null || diasInput === null) return;
 
-  void carregarCaption();
-  void popularMesorregioes(select).then(() => carregar(select.value, clampDias(diasInput.value)));
+  const getMetrica = (): MetricaMapa =>
+    ((metricaSelect?.value ?? "temp_avg") as MetricaMapa);
 
-  const rerender = (): void => carregar(select.value, clampDias(diasInput.value));
+  void carregarCaption();
+  void popularMesorregioes(select).then(() =>
+    carregar(select.value, clampDias(diasInput.value), getMetrica()),
+  );
+
+  const rerender = (): void => carregar(select.value, clampDias(diasInput.value), getMetrica());
   select.addEventListener("change", rerender);
   diasInput.addEventListener("change", rerender);
+  metricaSelect?.addEventListener("change", () => {
+    if (ultimoMapaRows.length > 0) renderMapa(ultimoMapaRows, getMetrica());
+  });
 }
