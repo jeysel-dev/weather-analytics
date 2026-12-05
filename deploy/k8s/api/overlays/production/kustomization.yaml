@@ -10,6 +10,6 @@ resources:
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel-dev/weather-analytics/api
-    # Promovido em 2026-12-05 — 76a689b (P1 + P2 + Mapa SC + P3 + UI SVG/ECharts).
-    # Versão anterior em produção (rollback): 7e8db10 (commit bd6d8cc).
-    newTag: 76a689b
+    # Promovido em 2026-12-05 — a9edb12 (Exportar CSV, Altitude x Temperatura, upgrade deps).
+    # Versão anterior em produção (rollback): 76a689b (commit 4de31a9).
+    newTag: a9edb12
