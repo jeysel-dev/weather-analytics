@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Relatório do clima por cidade — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Relatório por Cidade
 </nav>
 
-<h1>📋 Relatório do clima por cidade</h1>
+<h1 class="heading-icon">{{ icon("file-text", 26) }}<span>Relatório do clima por cidade</span></h1>
 
 {# Esqueleto apenas (spec 006). ÚNICA página com estado na URL (deep link):
    web/src/pages/relatorio-cidade.ts lê/escreve ?cidades=&inicio=&fim= na

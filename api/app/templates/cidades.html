@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Perfil por Município — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Perfil por Município
 </nav>
 
-<h1>🏙️ Perfil por Município</h1>
+<h1 class="heading-icon">{{ icon("building", 26) }}<span>Perfil por Município</span></h1>
 
 {# Esqueleto apenas (spec 006). web/src/pages/cidades.ts popula o select a
    partir de /api/v1/cidades/lista (endpoint próprio, com metadados) e
@@ -37,10 +38,10 @@
   </div>
 
   <div class="tabs" role="tablist">
-    <button type="button" class="tab-btn" role="tab" data-tab="temp" aria-selected="true">🌡️ Temperatura</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="precip" aria-selected="false">🌧️ Precipitação</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="vento" aria-selected="false">💨 Vento &amp; UV</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="alertas" aria-selected="false">🚨 Alertas</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="temp" aria-selected="true">{{ icon("thermometer", 15) }} Temperatura</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="precip" aria-selected="false">{{ icon("cloud-rain", 15) }} Precipitação</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="vento" aria-selected="false">{{ icon("wind", 15) }} Vento &amp; UV</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="alertas" aria-selected="false">{{ icon("alert-triangle", 15) }} Alertas</button>
   </div>
 
   <section id="tab-temp" class="tab-panel" role="tabpanel" aria-label="Temperatura">

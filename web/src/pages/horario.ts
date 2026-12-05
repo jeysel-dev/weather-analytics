@@ -11,6 +11,7 @@ import * as echarts from "echarts";
 
 import { fmt1, formatarDataISO } from "../format";
 import { renderTable, type RowDef } from "../table";
+import { byId, chartFor, clearChart, setText, toggle } from "../ui";
 
 interface SerieRow {
   observed_at: string;
@@ -60,41 +61,6 @@ interface RelHorarioResponse {
 }
 
 const CHART_IDS = ["chart-serie", "chart-vento", "chart-padrao"] as const;
-const resizeBound = new Set<string>();
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
-
-function toggle(node: HTMLElement | null, visible: boolean): void {
-  if (node !== null) node.hidden = !visible;
-}
-
-function setText(id: string, text: string): void {
-  const node = byId(id);
-  if (node !== null) {
-    node.hidden = false;
-    node.textContent = text;
-  }
-}
-
-function chartFor(id: string): echarts.ECharts | null {
-  const container = document.getElementById(id);
-  if (container === null) return null;
-  const chart = echarts.getInstanceByDom(container) ?? echarts.init(container);
-  requestAnimationFrame(() => chart.resize());
-  if (!resizeBound.has(id)) {
-    resizeBound.add(id);
-    window.addEventListener("resize", () => chart.resize());
-  }
-  return chart;
-}
-
-function clearChart(id: string): void {
-  const container = document.getElementById(id);
-  if (container === null) return;
-  echarts.getInstanceByDom(container)?.clear();
-}
 
 const tooltipValor = (value: unknown): string =>
   fmt1(typeof value === "number" ? value : Number(value));

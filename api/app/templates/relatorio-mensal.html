@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Consolidado Mensal — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Consolidado Mensal
 </nav>
 
-<h1>📅 Consolidado do clima mês a mês</h1>
+<h1 class="heading-icon">{{ icon("calendar", 26) }}<span>Consolidado do clima mês a mês</span></h1>
 
 {# Esqueleto apenas (spec 006/022). web/src/pages/relatorio-mensal.ts popula
    o seletor de cidades (/api/v1/ref/cidades) e os limites de mês

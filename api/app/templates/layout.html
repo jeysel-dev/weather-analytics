@@ -9,13 +9,14 @@
     {% endfor %}
   </head>
   <body{% if page is defined %} data-page="{{ page }}"{% endif %}>
+    {% from "_icons.html" import icon %}
     {# Menu gerado da estrutura central de páginas (spec 006) — ver `MENU` em
        api/app/main.py. O toggle mobile (hambúrguer) é ligado por
        web/src/nav.ts (initNavbarToggle, chamado incondicionalmente no
        main.ts). #}
     <nav class="site-nav" aria-label="Navegação principal">
       <div class="site-nav__inner">
-        <a class="site-nav__brand" href="/">🌤️ Weather Analytics</a>
+        <a class="site-nav__brand" href="/"><span class="brand-mark">{{ icon("sun-cloud", 18) }}</span>Weather Analytics</a>
         <button type="button" class="site-nav__toggle" id="navbar-toggle"
                 aria-expanded="false" aria-controls="navbar-links" aria-label="Abrir menu">
           <span class="site-nav__toggle-icon" aria-hidden="true"></span>

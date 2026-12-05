@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Padrão Horário — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Padrão Horário
 </nav>
 
-<h1>🕐 Padrão Horário</h1>
+<h1 class="heading-icon">{{ icon("clock", 26) }}<span>Padrão Horário</span></h1>
 
 {# Esqueleto apenas — nenhum dado renderizado no servidor (spec 006). O
    módulo web/src/pages/horario.ts popula o select, dispara os fetches de
@@ -31,16 +32,16 @@
 
 <div class="tabs" role="tablist">
   <button type="button" class="tab-btn" role="tab" data-tab="serie" aria-selected="true">
-    🌡️ Temperatura &amp; Umidade
+    {{ icon("thermometer", 15) }} Temperatura &amp; Umidade
   </button>
   <button type="button" class="tab-btn" role="tab" data-tab="vento" aria-selected="false">
-    💨 Vento &amp; Chuva
+    {{ icon("wind", 15) }} Vento &amp; Chuva
   </button>
   <button type="button" class="tab-btn" role="tab" data-tab="padrao" aria-selected="false">
-    📊 Padrão 24h
+    {{ icon("bar-chart", 15) }} Padrão 24h
   </button>
   <button type="button" class="tab-btn" role="tab" data-tab="resumo" aria-selected="false">
-    📋 Resumo &amp; Extremos
+    {{ icon("file-text", 15) }} Resumo &amp; Extremos
   </button>
 </div>
 

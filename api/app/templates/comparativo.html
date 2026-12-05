@@ -1,19 +1,20 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Análise Comparativa — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Análise Comparativa
 </nav>
 
-<h1>🔍 Análise Comparativa</h1>
+<h1 class="heading-icon">{{ icon("git-compare", 26) }}<span>Análise Comparativa</span></h1>
 
 {# Esqueleto apenas (spec 006). Os filtros ficam NO CORPO de cada aba (não
    numa sidebar) — paridade com a refatoração cf5b614. web/src/pages/
    comparativo.ts popula os selects (/api/v1/ref/cidades, /ref/mesorregioes)
    e dispara os fetches de /api/v1/comparativo/*. #}
 <div class="tabs" role="tablist">
-  <button type="button" class="tab-btn" role="tab" data-tab="cidades" aria-selected="true">🌡️ Comparativo de Cidades</button>
-  <button type="button" class="tab-btn" role="tab" data-tab="chuva" aria-selected="false">🌧️ Quando Choveu</button>
+  <button type="button" class="tab-btn" role="tab" data-tab="cidades" aria-selected="true">{{ icon("thermometer", 15) }} Comparativo de Cidades</button>
+  <button type="button" class="tab-btn" role="tab" data-tab="chuva" aria-selected="false">{{ icon("cloud-rain", 15) }} Quando Choveu</button>
   <button type="button" class="tab-btn" role="tab" data-tab="historico" aria-selected="false">📈 Dia vs Histórico</button>
 </div>
 

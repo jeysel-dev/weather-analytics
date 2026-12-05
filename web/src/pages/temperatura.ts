@@ -224,8 +224,8 @@ function clampDias(raw: string): number {
 }
 
 async function carregarRankings(meso: string, days: number): Promise<void> {
-  setText("quentes-titulo", `🔥 Municípios mais quentes — últimos ${days} dias`);
-  setText("frios-titulo", `❄️ Municípios mais frios — últimos ${days} dias`);
+  setText("quentes-titulo", `Municípios mais quentes — últimos ${days} dias`);
+  setText("frios-titulo", `Municípios mais frios — últimos ${days} dias`);
   const params = new URLSearchParams({ days: String(days) });
   if (meso !== "Todas") params.set("meso", meso);
   const resposta = await fetch(`/api/v1/temperatura/rankings?${params.toString()}`);
@@ -338,7 +338,7 @@ function renderMapa(rows: MapaRow[], metrica: MetricaMapa): void {
 }
 
 async function carregarMapa(days: number, metrica: MetricaMapa): Promise<void> {
-  setText("mapa-titulo", `🗺️ Mapa climático de Santa Catarina — últimos ${days} dias`);
+  setText("mapa-titulo", `Mapa climático de Santa Catarina — últimos ${days} dias`);
   const [ok, resposta] = await Promise.all([
     garantirMapaSC(),
     fetch(`/api/v1/temperatura/mapa?days=${days}`),

@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Alertas Climáticos — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Alertas Climáticos
 </nav>
 
-<h1>🚨 Alertas Climáticos</h1>
+<h1 class="heading-icon">{{ icon("alert-triangle", 26) }}<span>Alertas Climáticos</span></h1>
 <p id="alertas-caption" class="page-caption" hidden></p>
 
 {# Esqueleto apenas (spec 006). web/src/pages/alertas.ts popula o select de

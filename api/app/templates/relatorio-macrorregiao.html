@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Por Macrorregião — Weather Analytics{% endblock %}
 {% block content %}
 <nav class="breadcrumb" aria-label="Trilha de navegação">
   <a href="/">Início</a> <span aria-hidden="true">/</span> Por Macrorregião
 </nav>
 
-<h1>🗺️ Panorama por macrorregião</h1>
+<h1 class="heading-icon">{{ icon("map", 26) }}<span>Panorama por macrorregião</span></h1>
 
 {# Esqueleto apenas (spec 006/022). web/src/pages/relatorio-macrorregiao.ts
    dispara /api/v1/relatorio-macrorregiao/dados e renderiza no padrão
