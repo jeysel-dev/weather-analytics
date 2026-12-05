@@ -1,6 +1,8 @@
 # Linguist overrides para refletir o foco real em Analytics Engineering (dbt + BigQuery + Python)
-dbt/**/*.sql linguist-language=SQL
-deploy/**/*.sql linguist-language=SQL
+# SQL é classificado como `type: data` no GitHub Linguist — `linguist-detectable=true`
+# é obrigatório para que SQL apareça na barra de Languages do repositório.
+dbt/**/*.sql linguist-language=SQL linguist-detectable=true
+deploy/**/*.sql linguist-language=SQL linguist-detectable=true
 
 # Documentação e artefatos gerados não devem distorcer a barra de linguagens
 docs/** linguist-documentation
