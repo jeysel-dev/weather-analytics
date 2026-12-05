@@ -315,7 +315,7 @@ function renderResumoTabular(rel: RelHorarioResponse | null): void {
   }));
   if (rel.total !== null) {
     linhasDias.push({
-      className: "row-total",
+      variant: "total",
       cells: [
         "Total / Média",
         fmt1(rel.total.temp_min),
