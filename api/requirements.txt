@@ -5,8 +5,8 @@
 # NUMERIC→float é feita manualmente em utils/bigquery.py (Decimal -> float),
 # sem depender de pandas / db-dtypes / pyarrow — que a API não usa
 # (query() devolve list[dict], não DataFrame).
-fastapi==0.115.*
-uvicorn[standard]==0.32.*
-jinja2==3.1.*
-google-cloud-bigquery==3.27.0
+fastapi>=0.115.12,<0.116
+uvicorn[standard]>=0.34.0,<0.35
+jinja2>=3.1.6,<3.2
+google-cloud-bigquery>=3.27.0,<4.0
 python-dotenv==1.2.2

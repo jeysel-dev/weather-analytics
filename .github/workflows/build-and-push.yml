@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Instala dbt-bigquery
-        run: pip install dbt-bigquery==1.7.8
+        run: pip install dbt-bigquery==1.9.1
       - name: Valida sintaxe Jinja, refs e schemas YAML (dbt parse)
         env:
           GCP_PROJECT_ID: ci-dummy-project
