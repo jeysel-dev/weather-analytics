@@ -136,4 +136,3 @@ select
     uv_index_max,
     _dbt_updated_at
 from expanded
-order by date desc, severity desc
