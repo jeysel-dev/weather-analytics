@@ -5,12 +5,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir \
-    requests==2.33.0 \
-    google-cloud-bigquery==3.27.0 \
-    dbt-bigquery==1.9.1 \
-    db-dtypes==1.3.1 \
-    pyarrow==23.0.1
+COPY pipeline/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 
 WORKDIR /app
 

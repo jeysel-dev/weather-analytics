@@ -2,4 +2,4 @@
 # (Dockerfile instala apenas requirements.txt).
 -r requirements.txt
 pytest==9.*
-httpx==0.29.*
+httpx2==2.*
