@@ -10,6 +10,6 @@ resources:
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel-dev/weather-analytics/api
-    # Promovido em 2026-12-05 — a9edb12 (Exportar CSV, Altitude x Temperatura, upgrade deps).
-    # Versão anterior em produção (rollback): 76a689b (commit 4de31a9).
-    newTag: a9edb12
+    # Promovido em 2026-12-08 — 38fdf00 (atualização vite, source-map-js e deps da API).
+    # Versão anterior em produção (rollback): a9edb12 (commit 6e3586d).
+    newTag: "38fdf00"
