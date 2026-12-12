@@ -4,9 +4,13 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
+[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado  [x] com pendências
 
 Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Nada implementado.
+
+## Pendências
+- [ ] **PENDENTE:** Medir as consultas por município e escolher entre as opções A, B e C. Bloqueada pela comparação da [[026-testes-dados-endpoints]].
+- [ ] **PENDENTE:** Responder D1, D2, V1, V2 e V3 (ver a seção "Decisões e pendências").
 
 ## Resumo
 Decidir, com medição, como alinhar o clustering por `location_id` às consultas que filtram por
@@ -116,21 +120,21 @@ configuração de partição ou cluster difere da tabela existente. Testar em da
   uma única cópia e troca.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
+Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "PENDENTE" pela
 resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | O corte de 30% nos bytes faturados é adequado? | Sim: abaixo disso o ganho não paga o risco | Escolha entre A, B e C | Aberta |
-| D2 | Corrigir a documentação sobre a retenção da origem diária (ver V3)? | Sim, após V3, junto com a primeira mudança no modelo | Não bloqueia | Aberta |
+| D1 | O corte de 30% nos bytes faturados é adequado? | Sim: abaixo disso o ganho não paga o risco | Escolha entre A, B e C | **PENDENTE** |
+| D2 | Corrigir a documentação sobre a retenção da origem diária (ver V3)? | Sim, após V3, junto com a primeira mudança no modelo | Não bloqueia | **PENDENTE** |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Quantos bytes as consultas por município processam e faturam hoje? | Medição do REQ-1, depois da [[033-filtro-particao-relatorio-mensal]] | D1 | Aberta |
-| V2 | Como o `dbt-bigquery 1.9.1` reage quando partição ou cluster diferem da tabela existente? | Execução incremental em dataset descartável | Opção B | Aberta |
-| V3 | A origem diária guarda só uma janela recente ou não expira? O comentário em `mart_climate__daily_facts.sql:20-27` diz a primeira coisa; `ingest/internal/ingest/bigquery.go` e o steering, a segunda | Conferir a expiração e a data mínima de `open_meteo_daily`. Até lá, tratar o histórico como irrecuperável | D2 | Aberta |
+| V1 | Quantos bytes as consultas por município processam e faturam hoje? | Medição do REQ-1, depois da [[033-filtro-particao-relatorio-mensal]] | D1 | **PENDENTE** |
+| V2 | Como o `dbt-bigquery 1.9.1` reage quando partição ou cluster diferem da tabela existente? | Execução incremental em dataset descartável | Opção B | **PENDENTE** |
+| V3 | A origem diária guarda só uma janela recente ou não expira? O comentário em `mart_climate__daily_facts.sql:20-27` diz a primeira coisa; `ingest/internal/ingest/bigquery.go` e o steering, a segunda | Conferir a expiração e a data mínima de `open_meteo_daily`. Até lá, tratar o histórico como irrecuperável | D2 | **PENDENTE** |
 
 ## Fora do escopo
 - Mudar a granularidade da partição de `hourly_facts` (spec 030).

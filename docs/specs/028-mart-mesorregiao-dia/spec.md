@@ -4,11 +4,16 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada em 2026-12-12: mart em `caddb6f`, API em `a7ea052`, ambos em produção. Os três endpoints
 leem o novo mart. Os bytes antes e depois, a comparação da spec 026 e o teste dbt das contagens não
 têm registro neste repositório.
+
+## Pendências
+- [ ] **PENDENTE:** Medir os bytes processados e faturados, antes e depois (V1), e decidir se o mart se justifica sem economia (D2).
+- [ ] **PENDENTE:** Criar o teste dbt que confere as contagens com `daily_facts`.
+- [ ] **PENDENTE:** Comparar as respostas de antes e depois (depende da comparação da [[026-testes-dados-endpoints]]).
 
 ## Resumo
 Criar um mart com uma linha por mesorregião e dia para os gráficos de tendência e anomalia da
@@ -96,19 +101,19 @@ Publicar o pipeline, executar a carga, conferir a tabela e só então publicar a
 - Independente de [[027-revisao-clustering]]. Se a tabela base for trocada, executar depois.
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
 | D1 | Incluir `/precipitacao/heatmap-mesorregiao` agora? | Sim: o mart já terá a métrica | Implementação | **Implementada como recomendado** (2026-12-12) |
-| D2 | Se não houver economia medida, o ganho de organização basta? | Não: sem economia, arquivar com os números | Implementação | Aberta |
+| D2 | Se não houver economia medida, o ganho de organização basta? | Não: sem economia, arquivar com os números | Implementação | **PENDENTE** |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Qual a redução real em bytes faturados, dado o mínimo de 10 MB por tabela? | Medir antes de implementar, com cache desligado e limite de bytes | D2 | Aberta |
+| V1 | Qual a redução real em bytes faturados, dado o mínimo de 10 MB por tabela? | Medir antes de implementar, com cache desligado e limite de bytes | D2 | **PENDENTE** |
 
 ## Fora do escopo
 - `/relatorio-macrorregiao`, que também conta municípios e alertas.

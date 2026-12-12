@@ -4,11 +4,17 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada em 2026-12-12: mart em `caddb6f`, API em `a7ea052`, ambos em produção. O período continua
 limitado por `dim_datas`, até a decisão da [[034-avaliacao-periodo-sazonal]]. Os bytes antes e depois e
 a comparação da spec 026 não têm registro neste repositório.
+
+## Pendências
+- [ ] **PENDENTE:** Medir os bytes processados e faturados, antes e depois.
+- [ ] **PENDENTE:** Conferir e registrar a primeira data do mart (`first_date`).
+- [ ] **PENDENTE:** Levantar quantas aberturas da home não usam o cache do BigQuery (V1).
+- [ ] **PENDENTE:** Comparar as respostas de antes e depois (depende da comparação da [[026-testes-dados-endpoints]]).
 
 ## Resumo
 Calcular o resumo por estação do ano uma vez por carga, para `/temperatura/sazonal` deixar de
@@ -96,8 +102,8 @@ Pipeline e carga primeiro; API depois.
   recalculado.
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
@@ -107,7 +113,7 @@ resolver um item, trocar "Aberta" pela resposta e a data.
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Quantas aberturas da home não são atendidas pelo cache do BigQuery? | Histórico de jobs, com autorização | Avaliar se vale fazer | Aberta |
+| V1 | Quantas aberturas da home não são atendidas pelo cache do BigQuery? | Histórico de jobs, com autorização | Avaliar se vale fazer | **PENDENTE** |
 
 ## Fora do escopo
 - Sazonalidade por município, macrorregião ou ano.

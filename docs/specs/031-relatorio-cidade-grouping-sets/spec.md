@@ -4,10 +4,15 @@
 [ ] Nova feature  [ ] Melhoria  [ ] Bug fix  [x] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada em 2026-12-12 (`caddb6f`), em produção. Os bytes faturados, o tempo mediano e a comparação
 da spec 026 não têm registro neste repositório.
+
+## Pendências
+- [ ] **PENDENTE:** Medir os bytes faturados e o tempo mediano, antes e depois, sem cache (V1).
+- [ ] **PENDENTE:** Decidir se a técnica vai para `relatorio_mensal.go` (D1), depois dessa medição.
+- [ ] **PENDENTE:** Comparar as respostas de antes e depois (depende da comparação da [[026-testes-dados-endpoints]]).
 
 ## Resumo
 Trocar as três consultas de `/api/v1/relatorio-cidade/dados` por uma, que devolve dias, subtotais e
@@ -109,18 +114,18 @@ atual mostraria duas linhas e a nova mostraria uma.
 - Relacionada: [[033-filtro-particao-relatorio-mensal]], no relatório mensal.
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Aplicar o mesmo em `relatorio_mensal.go`, que também faz três consultas? | Só depois de medir esta, em spec seguinte | Não bloqueia | Aberta |
+| D1 | Aplicar o mesmo em `relatorio_mensal.go`, que também faz três consultas? | Só depois de medir esta, em spec seguinte | Não bloqueia | **PENDENTE** |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Quanto a consulta única fatura, comparada às três atuais? | Medição com cache desligado | Deploy | Aberta |
+| V1 | Quanto a consulta única fatura, comparada às três atuais? | Medição com cache desligado | Deploy | **PENDENTE** |
 | V2 | O BigQuery aceita a mistura proposta de `GROUPING()`, apelidos e ordenação? | `dry_run`, que valida a sintaxe sem custo | Implementação | **Sim** (2026-12-12): a consulta responde em produção |
 
 ## Fora do escopo

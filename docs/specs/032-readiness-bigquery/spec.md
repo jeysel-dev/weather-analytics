@@ -4,10 +4,15 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada em 2026-12-12 (`caddb6f`), em produção. `/ready` serve só para diagnóstico: as probes do
 Kubernetes continuam em `/health`. Não há registro de um monitor externo que o consulte.
+
+## Pendências
+- [ ] **PENDENTE:** Definir quem consulta `/ready` (D3). Sem um monitor externo, a rota não gera alerta.
+- [ ] **PENDENTE:** Confirmar em staging que o job processa e fatura zero bytes.
+- [ ] **PENDENTE:** Testar o tempo limite de 3 s e o 503 sem credencial.
 
 ## Resumo
 Criar `GET /ready`, que testa a conexão com o BigQuery sem custo relevante, e decidir se ele deve
@@ -108,15 +113,15 @@ são até 1.440.
 - Um alerta externo sobre `/ready` é ação do repositório privado de infra.
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
 | D1 | Confirma `/ready` só para diagnóstico, sem ligá-lo à readiness do Kubernetes? | Sim: uma falha do BigQuery não deve tirar todos os pods do ar | Implementação | **Implementada como recomendado** (2026-12-12) |
 | D2 | `SELECT 1` ou `dry_run` sobre `daily_facts`? | `SELECT 1`, como no design: zero bytes e mais próximo do uso real. `dry_run` só se for preciso confirmar acesso à tabela | Implementação | **`SELECT 1`** (2026-12-12) |
-| D3 | Quem vai consultar `/ready`? | Um monitor externo. Sem ele, adiar a spec | Início | Aberta |
+| D3 | Quem vai consultar `/ready`? | Um monitor externo. Sem ele, adiar a spec | Início | **PENDENTE** |
 
 ### Verificações
 Nenhuma.

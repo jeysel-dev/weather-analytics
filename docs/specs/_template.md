@@ -4,7 +4,12 @@
 [ ] Nova feature  [ ] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [ ] implementado  [ ] arquivado  [ ] com pendências
+
+## Pendências
+(Só se houver. Marcar "com pendências" no Status e incluir a spec na tabela de
+`docs/steering/README.md`. Ao resolver a última, desmarcar e retirar da tabela.)
+- [ ] **PENDENTE:** [o que falta, e do que depende]
 
 ## Resumo
 Uma linha descrevendo o que esta spec cobre.

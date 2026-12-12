@@ -4,9 +4,13 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
+[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado  [x] com pendências
 
 Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Nada implementado.
+
+## Pendências
+- [ ] **PENDENTE:** Executar a avaliação e escolher entre as opções A, B e C.
+- [ ] **PENDENTE:** Responder D1, D2, D3, V2 e V3 e concluir V1 (dias por ano) (ver a seção "Decisões e pendências").
 
 ## Resumo
 Decidir se as médias por estação da home devem incluir os dados de 2021 a 2023, hoje ignorados, e
@@ -81,22 +85,22 @@ o período nos dois casos.
 - Relacionada: [[029-mart-sazonal]], que preserva o período atual até esta decisão.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
+Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "PENDENTE" pela
 resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | O resumo deve incluir 2021 a 2023? | Sim, se V1 confirmar anos completos | Implementação | Aberta |
-| D2 | A home deve mostrar o período usado? | Sim, em qualquer caso | Implementação | Aberta |
-| D3 | Qual o limite de bytes aprovado para a avaliação? | 1 GB | Início | Aberta |
+| D1 | O resumo deve incluir 2021 a 2023? | Sim, se V1 confirmar anos completos | Implementação | **PENDENTE** |
+| D2 | A home deve mostrar o período usado? | Sim, em qualquer caso | Implementação | **PENDENTE** |
+| D3 | Qual o limite de bytes aprovado para a avaliação? | 1 GB | Início | **PENDENTE** |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | O histórico de 2021 a 2023 ainda existe, e os anos estão completos? | Data mínima e contagem de dias por ano no mart diário | D1 | **Parcial** (2026-12-12): `/api/v1/ref/daily-meta` informa 2021-01-01 como primeira data. Falta a contagem de dias por ano |
-| V2 | Quanto mudam as médias? | Comparação do REQ-2 | D1 | Aberta |
-| V3 | Alguma ferramenta externa lê `dim_datas`? Um comentário do modelo cita o Looker Studio | Perguntar ao responsável ou consultar o histórico de jobs | Opção B | Aberta |
+| V1 | O histórico de 2021 a 2023 ainda existe, e os anos estão completos? | Data mínima e contagem de dias por ano no mart diário | D1 | **PENDENTE, parcial** (2026-12-12): `/api/v1/ref/daily-meta` informa 2021-01-01 como primeira data. Falta a contagem de dias por ano |
+| V2 | Quanto mudam as médias? | Comparação do REQ-2 | D1 | **PENDENTE** |
+| V3 | Alguma ferramenta externa lê `dim_datas`? Um comentário do modelo cita o Looker Studio | Perguntar ao responsável ou consultar o histórico de jobs | Opção B | **PENDENTE** |
 
 ## Fora do escopo
 - Desempenho do endpoint (spec 029).

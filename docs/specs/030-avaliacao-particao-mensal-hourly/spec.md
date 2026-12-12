@@ -4,10 +4,14 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
+[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado  [x] com pendências
 
 Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Spec **de avaliação**: o resultado é uma
 decisão registrada, não uma mudança em produção.
+
+## Pendências
+- [ ] **PENDENTE:** Executar a avaliação e registrar a decisão. Bloqueada pela comparação da [[026-testes-dados-endpoints]] e posterior à [[027-revisao-clustering]].
+- [ ] **PENDENTE:** Responder D1, D2 e V1 (ver a seção "Decisões e pendências").
 
 ## Resumo
 Decidir, por medição, se `mart_climate__hourly_facts` deve trocar a partição diária por mensal.
@@ -97,19 +101,19 @@ manter, porque a troca tem risco sobre o histórico.
 - Fazer depois da decisão da [[027-revisao-clustering]], para medir com as consultas finais.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
+Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "PENDENTE" pela
 resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Qual o limite de bytes aprovado para a avaliação? | Definir após um `dry_run`, que não cobra; teto inicial sugerido de 10 GB | Início | Aberta |
-| D2 | Os cortes de 20%, 20% e 10% são adequados? | Sim; fixar antes de medir | Início | Aberta |
+| D1 | Qual o limite de bytes aprovado para a avaliação? | Definir após um `dry_run`, que não cobra; teto inicial sugerido de 10 GB | Início | **PENDENTE** |
+| D2 | Os cortes de 20%, 20% e 10% são adequados? | Sim; fixar antes de medir | Início | **PENDENTE** |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Existe frequência real de uso por endpoint? | Histórico de jobs ou logs. Se não houver, usar pesos iguais e registrar isso | Condição 1 do critério | Aberta |
+| V1 | Existe frequência real de uso por endpoint? | Histórico de jobs ou logs. Se não houver, usar pesos iguais e registrar isso | Condição 1 do critério | **PENDENTE** |
 
 ## Fora do escopo
 - Executar a troca em produção.

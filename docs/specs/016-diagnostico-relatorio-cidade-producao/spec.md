@@ -8,6 +8,9 @@
 (promoção de imagem) é ação de deploy, **fora do escopo de código** e
 pendente de autorização explícita do dono do repo.
 
+**Atualização (2026-12-12):** não há mais pendência. A imagem foi promovida várias vezes desde então,
+e o endpoint do relatório responde em produção.
+
 ## Resumo
 O commit `9a7ca2e` (redesenho do Relatório por Cidade: linhas diárias +
 subtotal por cidade + total geral) está em `main` e em staging, mas

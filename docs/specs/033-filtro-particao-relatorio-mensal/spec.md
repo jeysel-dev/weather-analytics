@@ -4,10 +4,14 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada em 2026-12-12 (`caddb6f`), em produção. Os bytes antes e depois e a comparação da spec 026
 não têm registro neste repositório.
+
+## Pendências
+- [ ] **PENDENTE:** Medir os bytes processados e faturados, antes e depois, com o cache desligado (V1).
+- [ ] **PENDENTE:** Comparar as respostas de antes e depois (depende da comparação da [[026-testes-dados-endpoints]]).
 
 ## Resumo
 Fazer `/relatorio-mensal/dados` filtrar também pela coluna de partição, para ler só os meses
@@ -81,8 +85,8 @@ vazia. Com a conversão em data, isso viraria erro 500 sem o REQ-3.
   mensal, fazer depois desta.
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
@@ -93,7 +97,7 @@ resolver um item, trocar "Aberta" pela resposta e a data.
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | Quantos bytes o endpoint processa e fatura hoje, e depois? | Execução com cache desligado e `MaxBytesBilled` | Aceite | Aberta |
+| V1 | Quantos bytes o endpoint processa e fatura hoje, e depois? | Execução com cache desligado e `MaxBytesBilled` | Aceite | **PENDENTE** |
 
 ## Fora do escopo
 - Mudar cluster ou partição.

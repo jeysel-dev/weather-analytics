@@ -4,14 +4,19 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado  [x] com pendências
 
 Implementada **parcialmente** em 2026-12-12 (`caddb6f`).
 - **Entregue:** inventário dos 33 endpoints contra o `/openapi.json`, cálculos em Go, erros 404 e 422,
   um caso de mart vazio e a estimativa por `DryRun` (`api/internal/bq/integration_test.go`, com a
   tag `bqintegration`).
-- **Falta:** asserção de valores em todos os endpoints (REQ-1), mart vazio em cada endpoint com
-  data-âncora (REQ-2) e a comparação antes e depois contra o BigQuery (REQ-5 e REQ-6).
+- **Falta:** ver a seção Pendências.
+
+## Pendências
+- [ ] **PENDENTE:** Asserção de valores, e não só de status, em cada um dos 33 endpoints (REQ-1).
+- [ ] **PENDENTE:** Teste de mart vazio em cada endpoint com data-âncora (REQ-2); hoje só `/temperatura/rankings` tem.
+- [ ] **PENDENTE:** Comparação manual de resultados antes e depois contra o BigQuery (REQ-5, REQ-6 e REQ-8). **Bloqueia as specs 027 e 030.**
+- [ ] **PENDENTE:** Decidir o limite de bytes (D1) e a credencial (D2) dessa comparação.
 
 ## Resumo
 Criar testes que validem os dados devolvidos por `/api/v1/*`, para que as specs 027 a 032 possam
@@ -101,14 +106,14 @@ com tolerância numérica. Os dados de origem são `FLOAT64`, então a última c
   [[033-filtro-particao-relatorio-mensal]].
 
 ## Decisões e pendências
-Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
-resolver um item, trocar "Aberta" pela resposta e a data.
+Situação conferida no código em 2026-12-12. "PENDENTE" indica que não há registro neste repositório. Ao
+resolver um item, trocar "PENDENTE" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Qual o limite de bytes por execução da camada manual? | 1 GB no total | Camada 2 | Aberta |
-| D2 | Qual credencial usar nela? | A conta de leitura da API, só em ambiente local | Camada 2 | Aberta |
+| D1 | Qual o limite de bytes por execução da camada manual? | 1 GB no total | Camada 2 | **PENDENTE** |
+| D2 | Qual credencial usar nela? | A conta de leitura da API, só em ambiente local | Camada 2 | **PENDENTE** |
 | D3 | Rodar a suíte também em pull requests? | Sim, só a camada 1, que não usa credencial | Não bloqueia | **Resolvida (2026-12-12):** já ativo em `.github/workflows/build-and-push-api.yml` |
 
 ### Verificações
