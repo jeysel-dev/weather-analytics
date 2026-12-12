@@ -14,7 +14,7 @@ ficam fora deste repositório por segurança.
             │  HTTP GET em lotes (50 coords/req), retry + backoff, 1x/dia
             ▼
  ┌──────────────────────────────────────────────────────┐
- │   ingest/ (Go 1.24 — /usr/local/bin/weather-ingest)  │
+ │   ingest/ (Go 1.26 — /usr/local/bin/weather-ingest)  │
  │   Fetch concorrente → validação → swap no BigQuery   │
  └──────────────────┬───────────────────────────────────┘
                     │
@@ -46,7 +46,7 @@ ficam fora deste repositório por segurança.
                             │  cloud.google.com/go/bigquery (Go SDK)
                             ▼
              ┌──────────────────────────────────────────┐
-             │   Serving API Go 1.24 (api/ + web/)      │
+             │   Serving API Go 1.26 (api/ + web/)      │
              │   10 páginas (html/template + ECharts)   │
              │   + endpoints JSON /api/v1 (Chi + Huma)  │
              └──────────────────────────────────────────┘
@@ -83,7 +83,7 @@ dbt_date ──► dim_datas (table, calendário 2024–2030 + estações do Hem
 ## Execução do pipeline
 
 Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-core 1.12.8`, validado por `dbt parse` e `go test -v -race ./...` no CI):
-1. `/usr/local/bin/weather-ingest` — binário estático Go 1.24 que coleta em lotes concorrentes da Open-Meteo e grava no BigQuery apenas se a taxa de falhas ficar abaixo de `INGEST_MAX_FAILURE_RATE` (10%). Aborta o job em caso de erro crítico.
+1. `/usr/local/bin/weather-ingest` — binário estático Go 1.26 que coleta em lotes concorrentes da Open-Meteo e grava no BigQuery apenas se a taxa de falhas ficar abaixo de `INGEST_MAX_FAILURE_RATE` (10%). Aborta o job em caso de erro crítico.
 2. `dbt source freshness` — verifica SLA de atualização (`warn_after: 25h`, `error_after: 49h`).
 3. `dbt build` — executa `seed`, `run` e `test` em ordem de DAG (falhas em `staging` bloqueiam a atualização dos `marts`). Os pacotes dbt são instalados no build da imagem (`pipeline/Dockerfile`).
 

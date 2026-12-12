@@ -3,7 +3,7 @@
 [![Dashboard ao vivo](https://img.shields.io/badge/Dashboard-weather.jeysel.dev-2563EB?style=flat-square)](https://weather.jeysel.dev)
 [![Licença: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 
-Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos diários e horários dos **295 municípios de Santa Catarina** a partir da API pública [Open-Meteo](https://open-meteo.com/), modela a camada analítica no **BigQuery** com **dbt** e disponibiliza um painel interativo em **Go 1.24 (Chi + Huma v2 + `html/template`) + TypeScript/ECharts**.
+Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos diários e horários dos **295 municípios de Santa Catarina** a partir da API pública [Open-Meteo](https://open-meteo.com/), modela a camada analítica no **BigQuery** com **dbt** e disponibiliza um painel interativo em **Go 1.26 (Chi + Huma v2 + `html/template`) + TypeScript/ECharts** — com **zero código Python autoral** (apenas `dbt-bigquery` mantido no núcleo analítico).
 
 🔗 **Aplicação em produção:** [https://weather.jeysel.dev](https://weather.jeysel.dev)
 
@@ -15,7 +15,7 @@ Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos di�
 
 ```mermaid
 flowchart LR
-    API["Open-Meteo API<br/>(295 municípios de SC)"] -->|Lotes de 50 coords<br/>goroutines + retry| ING["ingest/<br/>(Go 1.24 CLI)"]
+    API["Open-Meteo API<br/>(295 municípios de SC)"] -->|Lotes de 50 coords<br/>goroutines + retry| ING["ingest/<br/>(Go 1.26 CLI)"]
     ING -->|Fetch → validação → swap| RAW[("BigQuery<br/>weather_raw")]
     RAW --> STG["dbt: staging<br/>stg_weather__daily<br/>stg_weather__hourly<br/>(views deduplicadas)"]
     SEED["dbt: seeds<br/>locations.csv<br/>(295 municípios)"] --> INT["dbt: intermediate<br/>int_weather__daily_enriched<br/>(rolling 30d calendário)"]
@@ -23,18 +23,22 @@ flowchart LR
     INT --> DAILY[("marts<br/>mart_climate__daily_facts<br/>incremental · part. mês")]
     STG --> HOURLY[("marts<br/>mart_climate__hourly_facts<br/>incremental · part. dia")]
     SEED --> HOURLY
+    DAILY --> MESO[("marts<br/>mart_climate__mesoregion_daily<br/>table · 8 linhas/dia")]
+    DAILY --> SEAS[("marts<br/>mart_climate__seasonal<br/>table · 4 estações")]
     DAILY --> ALERTS[("marts<br/>mart_climate__alerts<br/>multi-evento · part. mês")]
-    DAILY --> WEB["Go 1.24 (Chi + Huma v2)<br/>+ html/template + Vite/ECharts"]
+    DAILY --> WEB["Go 1.26 (Chi + Huma v2)<br/>+ html/template + Vite/ECharts"]
+    MESO --> WEB
+    SEAS --> WEB
     HOURLY --> WEB
     ALERTS --> WEB
 ```
 
 | Camada | Tecnologia | Responsabilidade |
 |---|---|---|
-| **Ingestão** | Go 1.24 (`ingest/`) | Binário estático (`weather-ingest`) com coleta concorrente em lotes (50 municípios/request), retry exponencial + `Retry-After` e gravação segura (*fetch → validação → replace*) via BigQuery Load Job NDJSON em `weather_raw.*` |
+| **Ingestão** | Go 1.26 (`ingest/`) | Binário estático (`weather-ingest`) com coleta concorrente em lotes (50 municípios/request), retry exponencial + `Retry-After` e gravação segura (*fetch → validação → replace*) via BigQuery Load Job NDJSON em `weather_raw.*` |
 | **Warehouse** | Google BigQuery | Datasets `weather_raw`, `staging`, `intermediate`, `marts` e `seeds` (`southamerica-east1`) |
 | **Transformação & Qualidade** | dbt (`dbt-bigquery`) | Modelagem em camadas, testes genéricos/singulares, `source freshness` e execução via `dbt build` |
-| **Serving & Frontend** | Go 1.24 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`) e 13 domínios `/api/v1/*` com queries parametrizadas, `MaxBytesBilled` e cache TTL thread-safe; imagem `distroless` de **40,8 MB** (~11 MiB RAM) |
+| **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` de **40,8 MB** (~8 MiB RAM em produção) |
 | **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only` e publicação de imagens Docker |
 
 ---
@@ -51,6 +55,8 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 | `mart_climate__daily_facts` | Mart | `incremental` (`merge`) | `(location_id, date)` | Partição mensal + cluster `(location_id, year_month)` + `incremental_predicates` (90d) |
 | `mart_climate__hourly_facts` | Mart | `incremental` (`merge`) | `(location_id, observed_at)` | Partição diária + cluster `(location_id, mesoregion)` + `incremental_predicates` (30d) |
 | `mart_climate__alerts` | Mart | `table` | `(location_id, date, alert_type)` | Multi-evento via `UNNEST`, limiares via `vars`, partição mensal + cluster `(severity, alert_type, mesoregion)` |
+| `mart_climate__mesoregion_daily` | Mart | `table` | `(date, mesoregion)` | Pré-agregação diária das 8 macrorregiões (8 linhas/dia vs. 295), cluster `(date, mesoregion)` |
+| `mart_climate__seasonal` | Mart | `table` | `estacao` (4 linhas) | Resumo sazonal pré-calculado 1×/dia; elimina full scan na Home |
 | `dim_datas` | Mart | `table` | 1 linha por data (2024–2030) | Dimensão calendário em português + estações do Hemisfério Sul |
 
 ### Testes e Governança
@@ -69,7 +75,7 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 | **`MERGE` incremental com `incremental_predicates`** | Poda partições no destino do BigQuery sem exigir `insert_overwrite` mensal (que sobrescreveria dias anteriores do mês) | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **`mart_climate__alerts` multi-evento via `UNNEST`** | Evita descarte de eventos simultâneos (ex.: chuva intensa + vendaval no mesmo dia) com leitura única da fato diária | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **Consolidação 13 → 10 páginas + melhorias de DataViz** | Remove páginas redundantes (com redirects `308`), substitui pizza por barra horizontal e desempilha 3 eixos Y em 2 painéis sincronizados | [ADR-002](docs/adr/002-consolidacao-dashboard-e-melhorias-dataviz.md) |
-| **Migração da ingestão e Serving API para Go 1.24** | Reduz imagem da API de 347 MB para 40,8 MB (`distroless`, −88,2%) e RAM de ~110 MiB para ~11 MiB, preservando 100% do `dbt-bigquery` e dos contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
+| **Migração da ingestão e Serving API para Go 1.26** | Reduz imagem da API de 347 MB para 40,8 MB (`distroless`, −88,2%) e RAM em produção de 86 MiB para ~8 MiB (`limits: 32Mi/64Mi`), eliminando 100% do Python autoral e preservando `dbt-bigquery` e contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
 | **Âncora em `MAX(date)` + 2 Service Accounts separadas** | Filtros nunca quebram se o batch atrasar; pipeline (`Data Editor`) e dashboard (`Data Viewer`) operam com privilégio mínimo | [Steering](docs/steering/weather-analytics.md) |
 
 ---
@@ -91,10 +97,10 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 
 ```text
 weather-analytics/
-├── ingest/         # CLI de ingestão Open-Meteo → BigQuery em Go 1.24 (concorrente + retry + testes -race)
+├── ingest/         # CLI de ingestão Open-Meteo → BigQuery em Go 1.26 (concorrente + retry + testes -race)
 ├── pipeline/       # Dockerfile multi-stage (Go ingest + dbt-bigquery), run_pipeline.sh e profiles dbt
 ├── dbt/            # Modelos (staging, intermediate, marts), macros, seeds e testes de qualidade
-├── api/            # Serving API em Go 1.24 (Chi + Huma v2, html/template + embed.FS, BigQuery SDK, testes -race)
+├── api/            # Serving API em Go 1.26 (Chi + Huma v2, html/template + embed.FS, BigQuery SDK, testes -race)
 ├── web/            # Frontend TypeScript + Vite + ECharts (build em api/internal/web/static)
 ├── deploy/         # Templates de crontab, manifests k8s e runbooks de manutenção
 ├── docs/           # ADRs (docs/adr/), arquitetura (docs/steering/) e histórico de specs
@@ -105,7 +111,7 @@ weather-analytics/
 
 ## Como Executar Localmente (Docker-first)
 
-Não é necessário instalar Go no host — `docker-compose.dev.yml` provê `golang:1.24-bookworm` com cache de módulos persistente (`go_pkg_cache`).
+Não é necessário instalar Go no host — `docker-compose.dev.yml` provê `golang:1.26-bookworm` com cache de módulos persistente (`go_pkg_cache`).
 
 ### 1. Credenciais GCP
 Configure duas Service Accounts distintas (privilégio mínimo):

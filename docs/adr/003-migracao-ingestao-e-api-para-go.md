@@ -34,8 +34,8 @@ Medições obtidas localmente com Docker (mesmo contexto de build e mesmo fronte
 | Métrica | Antes (FastAPI / Python 3.11) | Depois (Go 1.24 / distroless) | Variação |
 |---------|-------------------------------|-------------------------------|----------|
 | Tamanho da imagem Docker da API | **347 MB** (`weather-analytics-api:local`) | **40.8 MB** (`weather-analytics-api:go-local`) | **−88.2%** (8,5× menor) |
-| Uso de memória em execução (`docker stats`, `--read-only`) | ~95–120 MiB (limits K8s: 128Mi/256Mi) | **11.26 MiB** | **~8×–10× menor** |
-| Superfície de runtime da API | `python:3.11-slim` + shell + pip + libs C | `gcr.io/distroless/static-debian12` (binário estático único) | Zero shell / zero interpretador |
+| Uso de memória em execução (`docker stats` / `kubectl top pod`) | **86 MiB** em produção (limits K8s: `128Mi/256Mi`) | **11,26 MiB** local / **5–8 MiB** no k3s (limits K8s: `32Mi/64Mi`) | **~10× menor** |
+| Superfície de runtime da API | `python:3.11-slim` + shell + pip + libs C | `gcr.io/distroless/static-debian12` (binário estático único, Go 1.26, 0 alertas Dependabot) | Zero shell / zero interpretador |
 
 ---
 
