@@ -4,7 +4,7 @@
 [ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
 
 ## Status
-[ ] draft  [x] em implementação  [ ] implementado  [ ] arquivado
+[ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
 Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
 

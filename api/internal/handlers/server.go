@@ -15,11 +15,13 @@ import (
 )
 
 const (
-	tableDaily  = "mart_climate__daily_facts"
-	tableAlerts = "mart_climate__alerts"
-	tableHourly = "mart_climate__hourly_facts"
-	tableDim    = "dim_datas"
-	tableLocs   = "locations"
+	tableDaily     = "mart_climate__daily_facts"
+	tableMesoDaily = "mart_climate__mesoregion_daily"
+	tableSeasonal  = "mart_climate__seasonal"
+	tableAlerts    = "mart_climate__alerts"
+	tableHourly    = "mart_climate__hourly_facts"
+	tableDim       = "dim_datas"
+	tableLocs      = "locations"
 )
 
 // Service concentra o acesso ao BigQuery e caches em memória de listas de referência

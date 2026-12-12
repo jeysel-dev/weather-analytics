@@ -205,17 +205,16 @@ func (s *Service) registerTemperatura(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		tbl, err := s.bq.Tbl(tableDaily, false)
+		tbl, err := s.bq.Tbl(tableMesoDaily, false)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("erro montando tabela", err)
 		}
 		var rows []tendenciaBQRow
 		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT date, mesoregion, ROUND(AVG(temp_avg_c), 1) AS temp_avg
+			SELECT date, mesoregion, ROUND(temp_avg_c, 1) AS temp_avg
 			FROM %s
 			WHERE date >= DATE_SUB(@max_date, INTERVAL @days DAY)
 			  %s
-			GROUP BY date, mesoregion
 			ORDER BY date
 		`, tbl, clause), mergeParams(map[string]any{"max_date": anchorDate, "days": int64(in.Days)}, mesoParams), &rows); err != nil {
 			return nil, huma.Error500InternalServerError("erro consultando tendência", err)
@@ -245,16 +244,15 @@ func (s *Service) registerTemperatura(api huma.API) {
 		if anchorStr == nil {
 			return &struct{ Body AnomaliaResponse }{Body: AnomaliaResponse{Rows: []AnomaliaRow{}}}, nil
 		}
-		tbl, err := s.bq.Tbl(tableDaily, false)
+		tbl, err := s.bq.Tbl(tableMesoDaily, false)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("erro montando tabela", err)
 		}
 		var rows []anomaliaBQRow
 		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT date, mesoregion, ROUND(AVG(temp_anomaly_c), 2) AS anomaly
+			SELECT date, mesoregion, ROUND(temp_anomaly_c, 2) AS anomaly
 			FROM %s
 			WHERE date >= DATE_SUB(@max_date, INTERVAL @days DAY)
-			GROUP BY date, mesoregion
 			ORDER BY date
 		`, tbl), map[string]any{"max_date": anchorDate, "days": int64(in.Days)}, &rows); err != nil {
 			return nil, huma.Error500InternalServerError("erro consultando anomalia", err)
@@ -332,33 +330,27 @@ func (s *Service) registerTemperatura(api huma.API) {
 		Summary:     "Resumo climático por estação do Hemisfério Sul",
 		Tags:        []string{"temperatura"},
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body SazonalResponse }, error) {
-		dailyTbl, err := s.bq.Tbl(tableDaily, false)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("erro montando tabela", err)
-		}
-		dimTbl, err := s.bq.Tbl(tableDim, false)
+		seasonalTbl, err := s.bq.Tbl(tableSeasonal, false)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("erro montando tabela", err)
 		}
 		var rows []sazonalBQRow
 		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
 			SELECT
-			  d.estacao,
-			  ROUND(AVG(f.temp_max_c), 1)       AS temp_max_media,
-			  ROUND(AVG(f.temp_avg_c), 1)       AS temp_media,
-			  ROUND(AVG(f.temp_min_c), 1)       AS temp_min_media,
-			  ROUND(AVG(f.temp_amplitude_c), 1) AS amplitude_media,
-			  ROUND(AVG(f.precipitation_mm), 2) AS precip_media_dia
-			FROM %s f
-			INNER JOIN %s d ON f.date = d.dt_data
-			GROUP BY d.estacao
-			ORDER BY CASE d.estacao
+			  estacao,
+			  temp_max_media,
+			  temp_media,
+			  temp_min_media,
+			  amplitude_media,
+			  precip_media_dia
+			FROM %s
+			ORDER BY CASE estacao
 			  WHEN 'Verão' THEN 1
 			  WHEN 'Outono' THEN 2
 			  WHEN 'Inverno' THEN 3
 			  ELSE 4
 			END
-		`, dailyTbl, dimTbl), nil, &rows); err != nil {
+		`, seasonalTbl), nil, &rows); err != nil {
 			return nil, huma.Error500InternalServerError("erro consultando sazonal", err)
 		}
 		out := make([]SazonalRow, 0, len(rows))

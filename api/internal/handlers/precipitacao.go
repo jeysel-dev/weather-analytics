@@ -169,16 +169,15 @@ func (s *Service) registerPrecipitacao(api huma.API) {
 		if anchorStr == nil {
 			return &struct{ Body PrecipHeatmapResponse }{Body: PrecipHeatmapResponse{Rows: []PrecipHeatmapRow{}}}, nil
 		}
-		tbl, err := s.bq.Tbl(tableDaily, false)
+		tbl, err := s.bq.Tbl(tableMesoDaily, false)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("erro montando tabela", err)
 		}
 		var rows []precipHeatmapBQRow
 		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT date, mesoregion, ROUND(AVG(precipitation_mm), 1) AS avg_precip
+			SELECT date, mesoregion, ROUND(precipitation_mm, 1) AS avg_precip
 			FROM %s
 			WHERE date >= DATE_SUB(@max_date, INTERVAL @days DAY)
-			GROUP BY date, mesoregion
 			ORDER BY date
 		`, tbl), map[string]any{"max_date": anchorDate, "days": int64(in.Days)}, &rows); err != nil {
 			return nil, huma.Error500InternalServerError("erro consultando heatmap precipitação", err)
