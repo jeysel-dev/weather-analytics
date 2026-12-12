@@ -13,7 +13,7 @@ import (
 	"cloud.google.com/go/bigquery"
 	"cloud.google.com/go/civil"
 
-	"github.com/jeysel-dev/weather-analytics/api/internal/config"
+	"github.com/jeysel/weather-analytics/api/internal/config"
 )
 
 func TestTblQualifiesDatasetAndSeeds(t *testing.T) {

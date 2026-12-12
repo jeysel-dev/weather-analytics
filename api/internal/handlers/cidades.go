@@ -8,8 +8,8 @@ import (
 	"cloud.google.com/go/bigquery"
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/jeysel-dev/weather-analytics/api/internal/bq"
-	"github.com/jeysel-dev/weather-analytics/api/internal/labels"
+	"github.com/jeysel/weather-analytics/api/internal/bq"
+	"github.com/jeysel/weather-analytics/api/internal/labels"
 )
 
 type CidadeMeta struct {

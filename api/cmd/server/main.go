@@ -17,10 +17,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/jeysel-dev/weather-analytics/api/internal/bq"
-	"github.com/jeysel-dev/weather-analytics/api/internal/config"
-	"github.com/jeysel-dev/weather-analytics/api/internal/handlers"
-	"github.com/jeysel-dev/weather-analytics/api/internal/web"
+	"github.com/jeysel/weather-analytics/api/internal/bq"
+	"github.com/jeysel/weather-analytics/api/internal/config"
+	"github.com/jeysel/weather-analytics/api/internal/handlers"
+	"github.com/jeysel/weather-analytics/api/internal/web"
 )
 
 func main() {

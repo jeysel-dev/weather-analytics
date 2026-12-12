@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/jeysel-dev/weather-analytics/api/internal/config"
+	"github.com/jeysel/weather-analytics/api/internal/config"
 )
 
 // TestManualDryRunEstimate executa a camada 2 manual da spec 026:

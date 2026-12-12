@@ -14,7 +14,7 @@ import (
 	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
 
-	"github.com/jeysel-dev/weather-analytics/api/internal/config"
+	"github.com/jeysel/weather-analytics/api/internal/config"
 )
 
 // QueryRunner abstrai o acesso ao BigQuery para permitir testes determinísticos sem GCP.

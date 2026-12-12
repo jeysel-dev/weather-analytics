@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/jeysel-dev/weather-analytics/ingest/internal/ingest"
+	"github.com/jeysel/weather-analytics/ingest/internal/ingest"
 )
 
 func main() {

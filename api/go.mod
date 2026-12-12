@@ -1,4 +1,4 @@
-module github.com/jeysel-dev/weather-analytics/api
+module github.com/jeysel/weather-analytics/api
 
 go 1.26.10
 

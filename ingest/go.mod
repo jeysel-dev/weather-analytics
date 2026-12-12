@@ -1,4 +1,4 @@
-module github.com/jeysel-dev/weather-analytics/ingest
+module github.com/jeysel/weather-analytics/ingest
 
 go 1.26.0
 
