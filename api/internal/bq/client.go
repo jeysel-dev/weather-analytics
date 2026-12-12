@@ -141,7 +141,8 @@ func (c *Client) QueryInto(ctx context.Context, sql string, params map[string]an
 	elemType := sliceVal.Type().Elem()
 	for {
 		elemPtr := reflect.New(elemType)
-		err := it.Next(elemPtr.Interface())
+		loader := &structLoader{target: elemPtr.Elem()}
+		err := it.Next(loader)
 		if errors.Is(err, iterator.Done) {
 			break
 		}

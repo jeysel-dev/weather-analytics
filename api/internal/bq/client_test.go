@@ -1,6 +1,8 @@
 package bq
 
 import (
+	"math/big"
+	"reflect"
 	"testing"
 	"time"
 
@@ -53,5 +55,57 @@ func TestNullHelpers(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	if p := NullTimePtr(bigquery.NullTimestamp{Timestamp: now, Valid: true}); p == nil || !p.Equal(now) {
 		t.Fatalf("esperado %v, obtido %v", now, p)
+	}
+}
+
+func TestStructLoaderHandlesNumericRatAndNestedStruct(t *testing.T) {
+	type nested struct {
+		City  bigquery.NullString  `bigquery:"city_name"`
+		Date  bigquery.NullDate    `bigquery:"date"`
+		Valor bigquery.NullFloat64 `bigquery:"valor"`
+	}
+	type row struct {
+		Estacao string               `bigquery:"estacao"`
+		Media   bigquery.NullFloat64 `bigquery:"temp_max_media"`
+		NilVal  bigquery.NullFloat64 `bigquery:"nil_val"`
+		Rec     *nested              `bigquery:"maior_temp_max"`
+	}
+
+	schema := bigquery.Schema{
+		{Name: "estacao", Type: bigquery.StringFieldType},
+		{Name: "temp_max_media", Type: bigquery.NumericFieldType},
+		{Name: "nil_val", Type: bigquery.NumericFieldType},
+		{
+			Name: "maior_temp_max",
+			Type: bigquery.RecordFieldType,
+			Schema: bigquery.Schema{
+				{Name: "city_name", Type: bigquery.StringFieldType},
+				{Name: "date", Type: bigquery.DateFieldType},
+				{Name: "valor", Type: bigquery.NumericFieldType},
+			},
+		},
+	}
+
+	d := civil.Date{Year: 2026, Month: 12, Day: 12}
+	values := []bigquery.Value{
+		"Verão",
+		big.NewRat(291, 10),
+		nil,
+		[]bigquery.Value{"Joinville", d, big.NewRat(384, 10)},
+	}
+
+	var got row
+	loader := &structLoader{target: reflect.ValueOf(&got).Elem()}
+	if err := loader.Load(values, schema); err != nil {
+		t.Fatalf("Load falhou: %v", err)
+	}
+	if got.Estacao != "Verão" || !got.Media.Valid || got.Media.Float64 != 29.1 {
+		t.Fatalf("campos raiz inesperados: %+v", got)
+	}
+	if got.NilVal.Valid {
+		t.Fatalf("esperado NilVal inválido, obtido %+v", got.NilVal)
+	}
+	if got.Rec == nil || got.Rec.City.StringVal != "Joinville" || got.Rec.Valor.Float64 != 38.4 || got.Rec.Date.Date != d {
+		t.Fatalf("struct aninhado inesperado: %+v", got.Rec)
 	}
 }
