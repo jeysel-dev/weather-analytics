@@ -14,8 +14,8 @@ ficam fora deste repositório por segurança.
             │  HTTP GET em lotes (50 coords/req), retry + backoff, 1x/dia
             ▼
  ┌──────────────────────────────────────────────────────┐
- │   pipeline/ingest.py (Python)                        │
- │   Fetch → validação de falhas → swap no BigQuery     │
+ │   ingest/ (Go 1.24 — /usr/local/bin/weather-ingest)  │
+ │   Fetch concorrente → validação → swap no BigQuery   │
  └──────────────────┬───────────────────────────────────┘
                     │
                     ▼
@@ -43,12 +43,12 @@ ficam fora deste repositório por segurança.
              │   dim_datas                               │
              └──────────────┬───────────────────────────┘
                             │
-                            │  google-cloud-bigquery (Python SDK)
+                            │  cloud.google.com/go/bigquery (Go SDK)
                             ▼
              ┌──────────────────────────────────────────┐
-             │   Dashboard FastAPI (api/ + web/)        │
-             │   10 páginas (Jinja2 + ECharts)          │
-             │   + endpoints JSON /api/v1               │
+             │   Serving API Go 1.24 (api/ + web/)      │
+             │   10 páginas (html/template + ECharts)   │
+             │   + endpoints JSON /api/v1 (Chi + Huma)  │
              └──────────────────────────────────────────┘
 ```
 
@@ -82,8 +82,8 @@ dbt_date ──► dim_datas (table, calendário 2024–2030 + estações do Hem
 
 ## Execução do pipeline
 
-Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-core 1.12.8`, validado por `dbt parse` e `pytest` no CI):
-1. `python /app/pipeline/ingest.py` — coleta em lotes da Open-Meteo e grava no BigQuery apenas se a taxa de falhas ficar abaixo de `INGEST_MAX_FAILURE_RATE` (10%). Aborta o job em caso de erro crítico.
+Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-core 1.12.8`, validado por `dbt parse` e `go test -v -race ./...` no CI):
+1. `/usr/local/bin/weather-ingest` — binário estático Go 1.24 que coleta em lotes concorrentes da Open-Meteo e grava no BigQuery apenas se a taxa de falhas ficar abaixo de `INGEST_MAX_FAILURE_RATE` (10%). Aborta o job em caso de erro crítico.
 2. `dbt source freshness` — verifica SLA de atualização (`warn_after: 25h`, `error_after: 49h`).
 3. `dbt build` — executa `seed`, `run` e `test` em ordem de DAG (falhas em `staging` bloqueiam a atualização dos `marts`). Os pacotes dbt são instalados no build da imagem (`pipeline/Dockerfile`).
 
@@ -98,15 +98,15 @@ Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-
 
 ## Convenções da camada de serving (`api/` + `web/`)
 
-- **Âncora no dado real:** filtros de período ancoram em `MAX(date)` da tabela consultada (`api/app/utils/bigquery.py::max_date`), nunca em `CURRENT_DATE()`.
+- **Âncora no dado real:** filtros de período ancoram em `MAX(date)` da tabela consultada (`api/internal/bq/client.go::MaxDate`), nunca em `CURRENT_DATE()`.
 - **Cache em processo:**
-  - Client BigQuery: singleton via `@lru_cache(maxsize=1)`.
-  - Listas de referência (`/api/v1/ref/mesorregioes`, `/api/v1/ref/cidades`, `/api/v1/horario/cidades`): `@lru_cache(maxsize=1)`.
-  - `max_date()` / `min_date()`: cache em memória com TTL configurável (`BIGQUERY_META_TTL_SECONDS`, padrão `300s`).
+  - Client BigQuery: singleton lazy thread-safe (`sync.Mutex`) com `MaxBytesBilled` explícito.
+  - Listas de referência (`/api/v1/ref/mesorregioes`, `/api/v1/ref/cidades`, `/api/v1/horario/cidades`, `/api/v1/cidades/lista`): cache em memória protegido por `sync.RWMutex`.
+  - `MaxDate()` / `MinDate()`: cache em memória thread-safe com TTL configurável (`BIGQUERY_META_TTL_SECONDS`, padrão `300s`).
   - Demais queries analíticas: sem cache de aplicação, aproveitando o cache server-side de 24h do BigQuery para SQL parametrizado idêntico.
-- **Rotas e menu:** fonte única em `PAGES` (`api/app/main.py`). URLs antigas do Streamlit e páginas consolidadas respondem `308` preservando a query string.
+- **Rotas e menu:** fonte única em `Pages` (`api/internal/web/pages.go`). URLs antigas do Streamlit e páginas consolidadas respondem `308` preservando a query string.
 - **Padrão visual e DataViz:**
-  - Ícones via biblioteca SVG interna (`api/app/templates/_icons.html`, estilo Lucide, sem emojis de sistema e sem CDN externo).
+  - Ícones via biblioteca SVG interna (`api/internal/web/icons.go`, estilo Lucide, sem emojis de sistema e sem CDN externo).
   - Tema unificado ECharts Light/Dark (`weather-light` / `weather-dark`) centralizado em `web/src/ui.ts`.
   - Exportação CSV (UTF-8 com BOM) nas tabelas de relatório em `web/src/table.ts`.
   - Observabilidade e sazonalidade expostas na Home via `/api/v1/ref/pipeline-health` e `/api/v1/temperatura/sazonal` (join com `dim_datas`).
@@ -116,3 +116,4 @@ Rodado 1×/dia via `pipeline/run_pipeline.sh` (com `dbt-bigquery==1.9.1` / `dbt-
 ## Referências
 - [`docs/adr/001-hardening-ingestao-e-modelagem-dbt.md`](../adr/001-hardening-ingestao-e-modelagem-dbt.md)
 - [`docs/adr/002-consolidacao-dashboard-e-melhorias-dataviz.md`](../adr/002-consolidacao-dashboard-e-melhorias-dataviz.md)
+- [`docs/adr/003-migracao-ingestao-e-api-para-go.md`](../adr/003-migracao-ingestao-e-api-para-go.md)

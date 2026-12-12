@@ -1,4 +1,4 @@
-# Linguist overrides para refletir o foco real em Analytics Engineering (dbt + BigQuery + Python)
+# Linguist overrides para refletir o foco real em Analytics Engineering (dbt/SQL + Go + TypeScript)
 # SQL é classificado como `type: data` no GitHub Linguist — `linguist-detectable=true`
 # é obrigatório para que SQL apareça na barra de Languages do repositório.
 dbt/**/*.sql linguist-language=SQL linguist-detectable=true
@@ -8,4 +8,6 @@ deploy/**/*.sql linguist-language=SQL linguist-detectable=true
 docs/** linguist-documentation
 web/package-lock.json linguist-vendored
 web/public/*.geojson linguist-vendored
-api/app/static/** linguist-generated=true
+api/internal/web/static/** linguist-generated=true
+api/go.sum linguist-generated=true
+ingest/go.sum linguist-generated=true

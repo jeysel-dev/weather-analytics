@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ block "title" . }}Weather Analytics{{ end }}</title>
+    {{- range .MainCSS }}
+    <link rel="stylesheet" href="{{ . }}" />
+    {{- end }}
+  </head>
+  <body{{ if .Page }} data-page="{{ .Page }}"{{ end }}>
+    <nav class="site-nav" aria-label="Navegação principal">
+      <div class="site-nav__inner">
+        <a class="site-nav__brand" href="/"><span class="brand-mark">{{ icon "sun-cloud" 18 }}</span>Weather Analytics</a>
+        <button type="button" class="site-nav__toggle" id="navbar-toggle"
+                aria-expanded="false" aria-controls="navbar-links" aria-label="Abrir menu">
+          <span class="site-nav__toggle-icon" aria-hidden="true"></span>
+        </button>
+        <ul class="site-nav__links" id="navbar-links">
+          {{- $currentPage := .Page -}}
+          {{- range .Menu }}
+          {{- if .IsGroup }}
+          <li class="site-nav__has-sub">
+            <button type="button" class="site-nav__sub-toggle"
+                    aria-haspopup="true" aria-expanded="false">
+              {{ .Label }}<span class="site-nav__sub-caret" aria-hidden="true"></span>
+            </button>
+            <ul class="site-nav__sub">
+              {{- range .Children }}
+              <li>
+                <a href="{{ .Path }}"{{ if eq $currentPage .PageID }} aria-current="page"{{ end }}>{{ .MenuLabel }}</a>
+              </li>
+              {{- end }}
+            </ul>
+          </li>
+          {{- else }}
+          <li>
+            <a href="{{ .Page.Path }}"{{ if eq $currentPage .Page.PageID }} aria-current="page"{{ end }}>{{ .Page.MenuLabel }}</a>
+          </li>
+          {{- end }}
+          {{- end }}
+        </ul>
+      </div>
+    </nav>
+    <main>{{ block "content" . }}{{ end }}</main>
+    <footer class="site-footer">
+      <div class="site-footer__grid">
+        <div>
+          <h3 class="site-footer__title">Weather Analytics</h3>
+          <p class="site-footer__desc">
+            Painel de análise climática para Santa Catarina.
+            Dados de 295 municípios com atualização diária em lote.
+          </p>
+        </div>
+        <div>
+          <h3 class="site-footer__title site-footer__title--caps">Navegação</h3>
+          <ul class="site-footer__links">
+            <li><a href="/temperatura">Temperatura</a></li>
+            <li><a href="/precipitacao">Precipitação</a></li>
+            <li><a href="/alertas">Alertas</a></li>
+            <li><a href="/cidades">Cidades</a></li>
+            <li><a href="/relatorio-cidade">Relatório por Cidade</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="site-footer__title site-footer__title--caps">Contato</h3>
+          <ul class="site-footer__links">
+            <li><a href="mailto:contato@jeysel.dev">contato@jeysel.dev</a></li>
+            <li><a href="https://jeysel.dev">Desenvolvido por jeysel.dev</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <p>
+          © 2026 Weather Analytics ·
+          <a href="https://github.com/jeysel-dev/weather-analytics/blob/main/LICENSE">Código e dados sob licença aberta</a>.
+        </p>
+      </div>
+    </footer>
+    <script type="module" src="{{ .MainJS }}"></script>
+  </body>
+</html>

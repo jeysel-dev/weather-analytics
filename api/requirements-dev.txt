@@ -1,5 +1,0 @@
-# Dependências só de teste (spec 006) — não entram na imagem de produção
-# (Dockerfile instala apenas requirements.txt).
--r requirements.txt
-pytest==9.*
-httpx2==2.*

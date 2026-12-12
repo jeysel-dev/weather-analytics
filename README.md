@@ -3,7 +3,7 @@
 [![Dashboard ao vivo](https://img.shields.io/badge/Dashboard-weather.jeysel.dev-2563EB?style=flat-square)](https://weather.jeysel.dev)
 [![Licença: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 
-Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos diários e horários dos **295 municípios de Santa Catarina** a partir da API pública [Open-Meteo](https://open-meteo.com/), modela a camada analítica no **BigQuery** com **dbt** e disponibiliza um painel interativo em **FastAPI + TypeScript/ECharts**.
+Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos diários e horários dos **295 municípios de Santa Catarina** a partir da API pública [Open-Meteo](https://open-meteo.com/), modela a camada analítica no **BigQuery** com **dbt** e disponibiliza um painel interativo em **Go 1.24 (Chi + Huma v2 + `html/template`) + TypeScript/ECharts**.
 
 🔗 **Aplicação em produção:** [https://weather.jeysel.dev](https://weather.jeysel.dev)
 
@@ -15,7 +15,7 @@ Projeto end-to-end de **Analytics Engineering** que coleta dados climáticos di�
 
 ```mermaid
 flowchart LR
-    API["Open-Meteo API<br/>(295 municípios de SC)"] -->|Lotes de 50 coords<br/>retry + backoff| ING["pipeline/ingest.py<br/>(Python)"]
+    API["Open-Meteo API<br/>(295 municípios de SC)"] -->|Lotes de 50 coords<br/>goroutines + retry| ING["ingest/<br/>(Go 1.24 CLI)"]
     ING -->|Fetch → validação → swap| RAW[("BigQuery<br/>weather_raw")]
     RAW --> STG["dbt: staging<br/>stg_weather__daily<br/>stg_weather__hourly<br/>(views deduplicadas)"]
     SEED["dbt: seeds<br/>locations.csv<br/>(295 municípios)"] --> INT["dbt: intermediate<br/>int_weather__daily_enriched<br/>(rolling 30d calendário)"]
@@ -24,18 +24,18 @@ flowchart LR
     STG --> HOURLY[("marts<br/>mart_climate__hourly_facts<br/>incremental · part. dia")]
     SEED --> HOURLY
     DAILY --> ALERTS[("marts<br/>mart_climate__alerts<br/>multi-evento · part. mês")]
-    DAILY --> WEB["FastAPI + Jinja2<br/>+ Vite/TypeScript/ECharts"]
+    DAILY --> WEB["Go 1.24 (Chi + Huma v2)<br/>+ html/template + Vite/ECharts"]
     HOURLY --> WEB
     ALERTS --> WEB
 ```
 
 | Camada | Tecnologia | Responsabilidade |
 |---|---|---|
-| **Ingestão** | Python (`pipeline/ingest.py`) | Coleta em lotes (50 municípios/request) com `urllib3.Retry` e gravação segura (*fetch → validação → replace*) em `weather_raw.*` |
+| **Ingestão** | Go 1.24 (`ingest/`) | Binário estático (`weather-ingest`) com coleta concorrente em lotes (50 municípios/request), retry exponencial + `Retry-After` e gravação segura (*fetch → validação → replace*) via BigQuery Load Job NDJSON em `weather_raw.*` |
 | **Warehouse** | Google BigQuery | Datasets `weather_raw`, `staging`, `intermediate`, `marts` e `seeds` (`southamerica-east1`) |
 | **Transformação & Qualidade** | dbt (`dbt-bigquery`) | Modelagem em camadas, testes genéricos/singulares, `source freshness` e execução via `dbt build` |
-| **Serving & Frontend** | FastAPI + Jinja2 + Vite/TypeScript + ECharts | 10 páginas analíticas e endpoints `/api/v1/*` com queries parametrizadas e cache TTL de metadados |
-| **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`pytest`), smoke test de container e publicação de imagens Docker |
+| **Serving & Frontend** | Go 1.24 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`) e 13 domínios `/api/v1/*` com queries parametrizadas, `MaxBytesBilled` e cache TTL thread-safe; imagem `distroless` de **40,8 MB** (~11 MiB RAM) |
+| **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only` e publicação de imagens Docker |
 
 ---
 
@@ -65,12 +65,11 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 
 | Decisão | Motivação | Referência |
 |---|---|---|
-| **Ingestão direta Python → BigQuery** (substituindo Airflow + PostgreSQL) | Reduz complexidade operacional e custo de infraestrutura para o volume diário de 295 municípios | — |
 | **Batching Open-Meteo + ordem *fetch → replace*** | Reduz de 295 para 6 chamadas HTTP com retry exponencial e impede perda de dados em `weather_raw` se a API falhar | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **`MERGE` incremental com `incremental_predicates`** | Poda partições no destino do BigQuery sem exigir `insert_overwrite` mensal (que sobrescreveria dias anteriores do mês) | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **`mart_climate__alerts` multi-evento via `UNNEST`** | Evita descarte de eventos simultâneos (ex.: chuva intensa + vendaval no mesmo dia) com leitura única da fato diária | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
-| **Migração Streamlit → FastAPI + Vite/ECharts** | Elimina reruns completos de página no BigQuery, melhora responsividade mobile e padroniza rotas + menu em uma única estrutura (`PAGES`) | [Spec 006](docs/specs/006-arquitetura-frontend-fastapi/spec.md) |
 | **Consolidação 13 → 10 páginas + melhorias de DataViz** | Remove páginas redundantes (com redirects `308`), substitui pizza por barra horizontal e desempilha 3 eixos Y em 2 painéis sincronizados | [ADR-002](docs/adr/002-consolidacao-dashboard-e-melhorias-dataviz.md) |
+| **Migração da ingestão e Serving API para Go 1.24** | Reduz imagem da API de 347 MB para 40,8 MB (`distroless`, −88,2%) e RAM de ~110 MiB para ~11 MiB, preservando 100% do `dbt-bigquery` e dos contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
 | **Âncora em `MAX(date)` + 2 Service Accounts separadas** | Filtros nunca quebram se o batch atrasar; pipeline (`Data Editor`) e dashboard (`Data Viewer`) operam com privilégio mínimo | [Steering](docs/steering/weather-analytics.md) |
 
 ---
@@ -92,52 +91,49 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 
 ```text
 weather-analytics/
-├── pipeline/       # Ingestão Open-Meteo → BigQuery + Dockerfile + run_pipeline.sh + testes unitários
+├── ingest/         # CLI de ingestão Open-Meteo → BigQuery em Go 1.24 (concorrente + retry + testes -race)
+├── pipeline/       # Dockerfile multi-stage (Go ingest + dbt-bigquery), run_pipeline.sh e profiles dbt
 ├── dbt/            # Modelos (staging, intermediate, marts), macros, seeds e testes de qualidade
-├── api/            # FastAPI (rotas Jinja2, endpoints /api/v1, schemas Pydantic, BigQuery client, pytest)
-├── web/            # Frontend TypeScript + Vite + ECharts (build em api/app/static)
+├── api/            # Serving API em Go 1.24 (Chi + Huma v2, html/template + embed.FS, BigQuery SDK, testes -race)
+├── web/            # Frontend TypeScript + Vite + ECharts (build em api/internal/web/static)
 ├── deploy/         # Templates de crontab, manifests k8s e runbooks de manutenção
 ├── docs/           # ADRs (docs/adr/), arquitetura (docs/steering/) e histórico de specs
-└── .github/        # Workflows CI/CD (testes + build/push de imagens no GHCR)
+└── .github/        # Workflows CI/CD (testes Go -race, dbt parse, build/push no GHCR)
 ```
 
 ---
 
-## Como Executar Localmente
+## Como Executar Localmente (Docker-first)
+
+Não é necessário instalar Go no host — `docker-compose.dev.yml` provê `golang:1.24-bookworm` com cache de módulos persistente (`go_pkg_cache`).
 
 ### 1. Credenciais GCP
 Configure duas Service Accounts distintas (privilégio mínimo):
 - **Pipeline (`GOOGLE_APPLICATION_CREDENTIALS_PIPELINE`):** `BigQuery Data Editor` + `BigQuery Job User`
 - **API (`GOOGLE_APPLICATION_CREDENTIALS_API`):** `BigQuery Data Viewer` + `BigQuery Job User`
 
-### 2. Pipeline e dbt
+### 2. Testes Automatizados (sem credenciais GCP)
 ```bash
-# Copie pipeline/dbt_profiles.yml.example para pipeline/profiles.yml e exporte
-# GCP_PROJECT_ID e GOOGLE_APPLICATION_CREDENTIALS_PIPELINE
-python pipeline/ingest.py --days 2
-dbt deps  --project-dir dbt --profiles-dir pipeline
-dbt build --project-dir dbt --profiles-dir pipeline
+# Testes da ingestão Go (-race)
+docker compose -f docker-compose.dev.yml run --rm go-dev sh -c "cd ingest && go test -v -race ./..."
+
+# Testes da Serving API Go (-race, incluindo paridade de labels contra web/src/labels.ts)
+docker compose -f docker-compose.dev.yml run --rm go-dev sh -c "cd api && go test -v -race ./..."
 ```
 
-### 3. Dashboard (Frontend + API)
+### 3. Build e Execução da Serving API
 ```bash
-# 1. Build do frontend (gera api/app/static + manifest do Vite)
-cd web && npm ci && npm run build && cd ..
-
-# 2. Copie api/.env.example para api/.env e preencha as variáveis
-cd api
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload --port 8000
+docker build -t weather-analytics-api:local -f Dockerfile .
+docker run --rm --read-only -p 8000:8000 \
+  --env-file api/.env \
+  -v ./secrets:/app/secrets:ro \
+  weather-analytics-api:local
 ```
 
-### 4. Testes Automatizados
+### 4. Pipeline (Ingestão Go + dbt)
 ```bash
-# Testes do pipeline (sem credencial GCP)
-PYTHONPATH=pipeline pytest -v pipeline/tests
-
-# Testes da API (sem credencial GCP)
-cd api && pytest -v
+docker build -t weather-analytics-pipeline:local -f pipeline/Dockerfile .
+docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline
 ```
 
 ---

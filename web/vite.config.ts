@@ -6,7 +6,7 @@ export default defineConfig({
   // API; /static/ puro é namespace do bundle do Streamlit durante a coexistência.
   base: "/static/api/",
   build: {
-    outDir: "../api/app/static",
+    outDir: "../api/internal/web/static",
     emptyOutDir: true,
     manifest: true,
     rollupOptions: {
