@@ -10,7 +10,7 @@ resources:
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel/weather-analytics/api
-    newName: ghcr.io/jeysel-dev/weather-analytics/api
-    # Promovido em 2026-12-12 — de0a7c2 (tom-select 2.7.0, TypeScript 7 e actions atualizadas via Dependabot, PRs #4 a #10).
-    # Versão anterior em produção (rollback): a7ea052 (commit 700c3fe).
-    newTag: "de0a7c2"
+    newName: ghcr.io/jeysel/weather-analytics/api
+    # Promovido em 2026-12-12 — 3014656 (transferência de jeysel-dev para jeysel, pacote GHCR público).
+    # Versão anterior em produção (rollback): ghcr.io/jeysel-dev/weather-analytics/api:de0a7c2 (commit 2b4227a).
+    newTag: "3014656"
