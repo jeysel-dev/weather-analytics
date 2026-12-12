@@ -9,5 +9,5 @@ resources:
   - networkpolicy.yaml
 
 images:
-  - name: ghcr.io/jeysel-dev/weather-analytics/api
+  - name: ghcr.io/jeysel/weather-analytics/api
     newTag: latest

@@ -9,6 +9,6 @@ resources:
 
 # Mantido pelo passo de CI (kustomize edit set image) a partir do 1º build.
 images:
-- name: ghcr.io/jeysel-dev/weather-analytics/api
-  newName: ghcr.io/jeysel-dev/weather-analytics/api
+- name: ghcr.io/jeysel/weather-analytics/api
+  newName: ghcr.io/jeysel/weather-analytics/api
   newTag: de0a7c2

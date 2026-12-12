@@ -23,7 +23,7 @@ spec:
         - name: ghcr-pull-secret
       containers:
         - name: weather-analytics-api
-          image: ghcr.io/jeysel-dev/weather-analytics/api:latest
+          image: ghcr.io/jeysel/weather-analytics/api:latest
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
