@@ -25,6 +25,7 @@ flowchart LR
     SEED --> HOURLY
     DAILY --> MESO[("marts<br/>mart_climate__mesoregion_daily<br/>table · 8 linhas/dia")]
     DAILY --> SEAS[("marts<br/>mart_climate__seasonal<br/>table · 4 estações")]
+    DIM[("marts<br/>dim_datas<br/>calendário 2024–2030")] --> SEAS
     DAILY --> ALERTS[("marts<br/>mart_climate__alerts<br/>multi-evento · part. mês")]
     DAILY --> WEB["Go 1.26 (Chi + Huma v2)<br/>+ html/template + Vite/ECharts"]
     MESO --> WEB
@@ -38,7 +39,7 @@ flowchart LR
 | **Ingestão** | Go 1.26 (`ingest/`) | Binário estático (`weather-ingest`) com coleta concorrente em lotes (50 municípios/request), retry exponencial + `Retry-After` e gravação segura (*fetch → validação → replace*) via BigQuery Load Job NDJSON em `weather_raw.*` |
 | **Warehouse** | Google BigQuery | Datasets `weather_raw`, `staging`, `intermediate`, `marts` e `seeds` (`southamerica-east1`) |
 | **Transformação & Qualidade** | dbt (`dbt-bigquery`) | Modelagem em camadas, testes genéricos/singulares, `source freshness` e execução via `dbt build` |
-| **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` de **40,8 MB** (~8 MiB RAM em produção) |
+| **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` de **45,1 MB** (~8 MiB RAM em produção) |
 | **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only` e publicação de imagens Docker |
 
 ---
@@ -75,14 +76,14 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 | **`MERGE` incremental com `incremental_predicates`** | Poda partições no destino do BigQuery sem exigir `insert_overwrite` mensal (que sobrescreveria dias anteriores do mês) | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **`mart_climate__alerts` multi-evento via `UNNEST`** | Evita descarte de eventos simultâneos (ex.: chuva intensa + vendaval no mesmo dia) com leitura única da fato diária | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **Consolidação 13 → 10 páginas + melhorias de DataViz** | Remove páginas redundantes (com redirects `308`), substitui pizza por barra horizontal e desempilha 3 eixos Y em 2 painéis sincronizados | [ADR-002](docs/adr/002-consolidacao-dashboard-e-melhorias-dataviz.md) |
-| **Migração da ingestão e Serving API para Go 1.26** | Reduz imagem da API de 347 MB para 40,8 MB (`distroless`, −88,2%) e RAM em produção de 86 MiB para ~8 MiB (`limits: 32Mi/64Mi`), eliminando 100% do Python autoral e preservando `dbt-bigquery` e contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
+| **Migração da ingestão e Serving API para Go 1.26** | Reduz imagem da API de 347 MB para 45,1 MB (`distroless`, −87,0%; 40,8 MB na migração) e RAM em produção de 86 MiB para ~8 MiB (`limits: 32Mi/64Mi`), eliminando 100% do Python autoral e preservando `dbt-bigquery` e contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
 | **Âncora em `MAX(date)` + 2 Service Accounts separadas** | Filtros nunca quebram se o batch atrasar; pipeline (`Data Editor`) e dashboard (`Data Viewer`) operam com privilégio mínimo | [Steering](docs/steering/weather-analytics.md) |
 
 ---
 
 ## Dashboard (10 Páginas)
 
-- **Início (`/`):** KPIs gerais, tabela de **Extremos e Recordes dos últimos 30 dias em SC**, **Sazonalidade via `dim_datas`** e **Observabilidade do pipeline**.
+- **Início (`/`):** KPIs gerais, tabela de **Extremos e Recordes dos últimos 30 dias em SC**, **Sazonalidade via `mart_climate__seasonal`** e **Observabilidade do pipeline**.
 - **Temperatura (`/temperatura`):** **Mapa coroplético de SC (295 municípios)**, rankings de calor/frio, tendência por macrorregião, heatmap de anomalia térmica e **dispersão Altitude × Temperatura**.
 - **Precipitação (`/precipitacao`):** ranking acumulado, distribuição por intensidade em barras horizontais, heatmap regional e tabela detalhada (Top 20).
 - **Alertas (`/alertas`):** resumo por severidade, ocorrências por tipo, ranking de municípios e histórico filtrável.
@@ -118,6 +119,14 @@ Configure duas Service Accounts distintas (privilégio mínimo):
 - **Pipeline (`GOOGLE_APPLICATION_CREDENTIALS_PIPELINE`):** `BigQuery Data Editor` + `BigQuery Job User`
 - **API (`GOOGLE_APPLICATION_CREDENTIALS_API`):** `BigQuery Data Viewer` + `BigQuery Job User`
 
+Salve as chaves JSON em `secrets/` (montada como `/app/secrets` nos containers) e crie os arquivos de ambiente, ambos ignorados pelo Git:
+```bash
+mkdir -p secrets
+cp api/.env.example api/.env          # usado pela API (passo 3)
+cp .env.prod.example .env.prod        # usado pelo pipeline (passo 4)
+```
+Em cada arquivo, preencha o projeto GCP e ajuste o nome da chave. O passo 2 não depende dessa configuração.
+
 ### 2. Testes Automatizados (sem credenciais GCP)
 ```bash
 # Testes da ingestão Go (-race)
@@ -137,8 +146,9 @@ docker run --rm --read-only -p 8000:8000 \
 ```
 
 ### 4. Pipeline (Ingestão Go + dbt)
+O build usa a mesma tag do `docker-compose.pipeline.yml`, para que o compose execute a imagem local em vez da publicada no GHCR. Esta execução grava no BigQuery do projeto configurado em `.env.prod`.
 ```bash
-docker build -t weather-analytics-pipeline:local -f pipeline/Dockerfile .
+docker build -t ghcr.io/jeysel-dev/weather-pipeline:latest -f pipeline/Dockerfile .
 docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline
 ```
 
