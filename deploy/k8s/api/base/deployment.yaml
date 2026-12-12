@@ -35,6 +35,8 @@ spec:
           env:
             - name: TMPDIR
               value: /tmp
+            - name: GOMEMLIMIT
+              value: 52MiB
           envFrom:
             # BIGQUERY_DATASET / BIGQUERY_SEEDS_DATASET / BIGQUERY_LOCATION.
             - configMapRef:
@@ -62,14 +64,16 @@ spec:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 5
+            initialDelaySeconds: 2
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 15
+            initialDelaySeconds: 5
             periodSeconds: 20
+            timeoutSeconds: 5
       volumes:
         - name: gcp-api-key
           secret:
