@@ -39,7 +39,7 @@ flowchart LR
 | **Ingestão** | Go 1.26 (`ingest/`) | Binário estático (`weather-ingest`) com coleta concorrente em lotes (50 municípios/request), retry exponencial + `Retry-After` e gravação segura (*fetch → validação → replace*) via BigQuery Load Job NDJSON em `weather_raw.*` |
 | **Warehouse** | Google BigQuery | Datasets `weather_raw`, `staging`, `intermediate`, `marts` e `seeds` (`southamerica-east1`) |
 | **Transformação & Qualidade** | dbt (`dbt-bigquery`) | Modelagem em camadas, testes genéricos/singulares, `source freshness` e execução via `dbt build` |
-| **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` de **45,1 MB** (~8 MiB RAM em produção) |
+| **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` ([medições](#medições-da-migração-para-go)) |
 | **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only`, publicação de imagens Docker e Dependabot semanal (Go, npm e actions) |
 
 ---
@@ -76,8 +76,18 @@ O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging →
 | **`MERGE` incremental com `incremental_predicates`** | Poda partições no destino do BigQuery sem exigir `insert_overwrite` mensal (que sobrescreveria dias anteriores do mês) | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **`mart_climate__alerts` multi-evento via `UNNEST`** | Evita descarte de eventos simultâneos (ex.: chuva intensa + vendaval no mesmo dia) com leitura única da fato diária | [ADR-001](docs/adr/001-hardening-ingestao-e-modelagem-dbt.md) |
 | **Consolidação 13 → 10 páginas + melhorias de DataViz** | Remove páginas redundantes (com redirects `308`), substitui pizza por barra horizontal e desempilha 3 eixos Y em 2 painéis sincronizados | [ADR-002](docs/adr/002-consolidacao-dashboard-e-melhorias-dataviz.md) |
-| **Migração da ingestão e Serving API para Go 1.26** | Reduz imagem da API de 347 MB para 45,1 MB (`distroless`, −87,0%; 40,8 MB na migração) e RAM em produção de 86 MiB para ~8 MiB (`limits: 32Mi/64Mi`), eliminando 100% do Python autoral e preservando `dbt-bigquery` e contratos `/api/v1/*` | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
+| **Migração da ingestão e Serving API para Go 1.26** | Eficiência: menor uso de recursos (memória e imagem), binário compilado estático, menor superfície de ataque (distroless sem shell, non-root, `readOnlyRootFilesystem`) e mais vazão por CPU, eliminando 100% do Python autoral e preservando `dbt-bigquery` e contratos `/api/v1/*`. Resultados em [Medições da migração para Go](#medições-da-migração-para-go) | [ADR-003](docs/adr/003-migracao-ingestao-e-api-para-go.md) |
 | **Âncora em `MAX(date)` + 2 Service Accounts separadas** | Filtros nunca quebram se o batch atrasar; pipeline (`Data Editor`) e dashboard (`Data Viewer`) operam com privilégio mínimo | [Steering](docs/steering/weather-analytics.md) |
+
+### Medições da migração para Go
+
+API em Python/FastAPI → API em Go, medidas em 12/12/2026. Nenhuma consulta ao BigQuery foi medida:
+
+- **Imagem da API:** 242,4 MB → 31,8 MB descomprimida; 81,7 MB → 11,0 MB no registry (imagens publicadas no GHCR).
+- **Memória ociosa:** 60 MiB → 8,6 MiB (local, 30 s após subir, 1 CPU).
+- **Pico de memória:** 76 MiB → 21 MiB sob carga local só em páginas HTML e no JS (20 conexões, 1 CPU, sem BigQuery).
+- **Tempo até responder `/health`:** 0,50 s → 0,16 s (local).
+- **Em produção (só a versão Go):** o pod da API ficou em 10 MiB durante 10 minutos, sem carga gerada (versão `de0a7c2`).
 
 ---
 
