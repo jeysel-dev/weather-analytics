@@ -47,6 +47,8 @@ func (f *fakeBQ) MinDate(_ context.Context, table string) (*string, error) {
 	return f.minDates[table], nil
 }
 
+func (f *fakeBQ) Ready(_ context.Context) error { return nil }
+
 func (f *fakeBQ) Close() error { return nil }
 
 func assignSlice[T any](dest any, items []T) error {
@@ -88,7 +90,7 @@ func defaultFakeBQ() *fakeBQ {
 			case *[]mesoRow:
 				return assignSlice(dest, []mesoRow{{Mesoregion: "Grande Florianópolis"}, {Mesoregion: "Norte"}})
 			case *[]cityNameRow:
-				return assignSlice(dest, []cityNameRow{{CityName: "Florianópolis"}, {CityName: "Joinville"}})
+				return assignSlice(dest, []cityNameRow{{CityName: "Florianópolis"}, {CityName: "Herval d'Oeste"}, {CityName: "Joinville"}})
 			case *[]pipelineHealthBQRow:
 				return assignSlice(dest, []pipelineHealthBQRow{{
 					LastExtractedAt:  bigquery.NullTimestamp{Timestamp: now, Valid: true},
@@ -214,21 +216,40 @@ func defaultFakeBQ() *fakeBQ {
 				return assignSlice(dest, []perfilHoraBQRow{{Hour: 12, Temp: bigquery.NullFloat64{Float64: 26.0, Valid: true}}})
 			case *[]histHoraBQRow:
 				return assignSlice(dest, []histHoraBQRow{{Hour: 12, AvgTemp: bigquery.NullFloat64{Float64: 24.0, Valid: true}}})
-			case *[]relDiaBQRow:
-				return assignSlice(dest, []relDiaBQRow{{
-					Date:     bigquery.NullDate{Date: d, Valid: true},
-					CityName: "Florianópolis",
-					TempMaxC: bigquery.NullFloat64{Float64: 28.0, Valid: true},
-				}})
-			case *[]relSubBQRow:
-				return assignSlice(dest, []relSubBQRow{{
-					CityName:   "Florianópolis",
-					TempMaxima: bigquery.NullFloat64{Float64: 28.0, Valid: true},
-				}})
-			case *[]relTotalBQRow:
-				return assignSlice(dest, []relTotalBQRow{{
-					TempMaxima: bigquery.NullFloat64{Float64: 28.0, Valid: true},
-				}})
+			case *[]relCidadeGroupingBQRow:
+				return assignSlice(dest, []relCidadeGroupingBQRow{
+					{
+						GCidade:    0,
+						GDia:       0,
+						CityName:   bigquery.NullString{StringVal: "Florianópolis", Valid: true},
+						Date:       bigquery.NullDate{Date: d, Valid: true},
+						DiaTempMax: bigquery.NullFloat64{Float64: 28.47, Valid: true},
+						DiaTempMin: bigquery.NullFloat64{Float64: 17.83, Valid: true},
+						DiaPrecip:  bigquery.NullFloat64{Float64: 12.34, Valid: true},
+						DiaVento:   bigquery.NullFloat64{Float64: 31.25, Valid: true},
+					},
+					{
+						GCidade:         0,
+						GDia:            1,
+						CityName:        bigquery.NullString{StringVal: "Florianópolis", Valid: true},
+						TempMaxima:      bigquery.NullFloat64{Float64: 28.5, Valid: true},
+						TempMaximaMedia: bigquery.NullFloat64{Float64: 28.5, Valid: true},
+						TempMinima:      bigquery.NullFloat64{Float64: 17.8, Valid: true},
+						TempMinimaMedia: bigquery.NullFloat64{Float64: 17.8, Valid: true},
+						PrecipAcumulada: bigquery.NullFloat64{Float64: 12.3, Valid: true},
+						VentoMaximo:     bigquery.NullFloat64{Float64: 31.3, Valid: true},
+					},
+					{
+						GCidade:         1,
+						GDia:            1,
+						TempMaxima:      bigquery.NullFloat64{Float64: 28.5, Valid: true},
+						TempMaximaMedia: bigquery.NullFloat64{Float64: 28.5, Valid: true},
+						TempMinima:      bigquery.NullFloat64{Float64: 17.8, Valid: true},
+						TempMinimaMedia: bigquery.NullFloat64{Float64: 17.8, Valid: true},
+						PrecipAcumulada: bigquery.NullFloat64{Float64: 12.3, Valid: true},
+						VentoMaximo:     bigquery.NullFloat64{Float64: 31.3, Valid: true},
+					},
+				})
 			case *[]mesBQRow:
 				return assignSlice(dest, []mesBQRow{{
 					YearMonth:    "2026-09",
@@ -402,5 +423,182 @@ func TestAlertasTranslationAndValidationErrors(t *testing.T) {
 	h.ServeHTTP(recOAPI, reqOAPI)
 	if !strings.Contains(recOAPI.Body.String(), `"openapi":"3.1.0"`) {
 		t.Fatalf("esperado OpenAPI 3.1.0 no /openapi.json")
+	}
+}
+
+func TestOpenAPIInventoryCoverage(t *testing.T) {
+	h := setupTestAPI(t, defaultFakeBQ())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/openapi.json", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperado 200 em /openapi.json, obtido %d", rec.Code)
+	}
+
+	var spec struct {
+		Paths map[string]any `json:"paths"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &spec); err != nil {
+		t.Fatalf("OpenAPI inválido: %v", err)
+	}
+
+	covered := map[string]bool{
+		"/api/v1/ref/mesorregioes":                  true,
+		"/api/v1/ref/cidades":                       true,
+		"/api/v1/ref/daily-meta":                    true,
+		"/api/v1/ref/alerts-meta":                   true,
+		"/api/v1/ref/pipeline-health":               true,
+		"/api/v1/temperatura/rankings":              true,
+		"/api/v1/temperatura/tendencia-mesorregiao": true,
+		"/api/v1/temperatura/anomalia":              true,
+		"/api/v1/temperatura/mapa":                  true,
+		"/api/v1/temperatura/sazonal":               true,
+		"/api/v1/precipitacao/ranking":              true,
+		"/api/v1/precipitacao/intensidade":          true,
+		"/api/v1/precipitacao/heatmap-mesorregiao":  true,
+		"/api/v1/alertas/resumo":                    true,
+		"/api/v1/alertas/por-tipo":                  true,
+		"/api/v1/alertas/municipios":                true,
+		"/api/v1/alertas/recentes":                  true,
+		"/api/v1/horario/cidades":                   true,
+		"/api/v1/horario/serie":                     true,
+		"/api/v1/horario/padrao-24h":                true,
+		"/api/v1/cidades/lista":                     true,
+		"/api/v1/cidades/clima":                     true,
+		"/api/v1/cidades/alertas":                   true,
+		"/api/v1/comparativo/cidades-serie":         true,
+		"/api/v1/comparativo/chuva-heatmap":         true,
+		"/api/v1/comparativo/datas-disponiveis":     true,
+		"/api/v1/comparativo/dia-vs-historico":      true,
+		"/api/v1/relatorio-cidade/dados":            true,
+		"/api/v1/relatorio-mensal/dados":            true,
+		"/api/v1/relatorio-macrorregiao/dados":      true,
+		"/api/v1/relatorio-extremos/dados":          true,
+		"/api/v1/relatorio-chuva-acumulada/dados":   true,
+		"/api/v1/relatorio-horario/dados":           true,
+	}
+
+	for path := range spec.Paths {
+		if strings.HasPrefix(path, "/api/v1/") && !covered[path] {
+			t.Errorf("endpoint registrado sem cobertura no inventário (spec 026): %s", path)
+		}
+	}
+	if len(covered) != 33 {
+		t.Fatalf("esperados 33 endpoints no inventário, obtido %d", len(covered))
+	}
+}
+
+func TestRelatorioCidadeGroupingSetsSingleQueryAndUnroundedDias(t *testing.T) {
+	base := defaultFakeBQ()
+	var martQueries int
+	origFn := base.queryFn
+	base.queryFn = func(sql string, params map[string]any, dest any) error {
+		if strings.Contains(sql, "GROUPING SETS") {
+			martQueries++
+		}
+		return origFn(sql, params, dest)
+	}
+
+	h := setupTestAPI(t, base)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet,
+		"/api/v1/relatorio-cidade/dados?cidades=Florian%C3%B3polis&cidades=Herval%20d%27Oeste&inicio=2026-08-01&fim=2026-09-01",
+		nil,
+	))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperado 200, obtido %d: %s", rec.Code, rec.Body.String())
+	}
+	if martQueries != 1 {
+		t.Fatalf("esperada exatamente 1 consulta com GROUPING SETS (spec 031), obtido %d", martQueries)
+	}
+
+	var resp RelatorioCidadeResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("JSON inválido: %v", err)
+	}
+	if len(resp.Dias) != 1 || resp.Dias[0].TempMaxC == nil || *resp.Dias[0].TempMaxC != 28.47 {
+		t.Fatalf("linhas diárias devem preservar valor sem arredondamento: %+v", resp.Dias)
+	}
+	if len(resp.Subtotais) != 1 || resp.TotalGeral == nil || resp.TotalGeral.CityName != "Total Geral" {
+		t.Fatalf("subtotais/total geral inesperados: sub=%+v total=%+v", resp.Subtotais, resp.TotalGeral)
+	}
+}
+
+func TestRelatorioMensalPartitionFilterAndInvalidMonths(t *testing.T) {
+	base := defaultFakeBQ()
+	var capturedParams map[string]any
+	origFn := base.queryFn
+	base.queryFn = func(sql string, params map[string]any, dest any) error {
+		if strings.Contains(sql, "@inicio_date") {
+			capturedParams = params
+		}
+		return origFn(sql, params, dest)
+	}
+
+	h := setupTestAPI(t, base)
+
+	// Virada de ano: 2025-12 deve gerar fim_date_excl = 2026-01-01 (spec 033)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet,
+		"/api/v1/relatorio-mensal/dados?cidades=Florian%C3%B3polis&inicio=2025-11&fim=2025-12",
+		nil,
+	))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperado 200, obtido %d: %s", rec.Code, rec.Body.String())
+	}
+	if capturedParams["inicio_date"] != (civil.Date{Year: 2025, Month: time.November, Day: 1}) {
+		t.Fatalf("inicio_date inesperado: %+v", capturedParams["inicio_date"])
+	}
+	if capturedParams["fim_date_excl"] != (civil.Date{Year: 2026, Month: time.January, Day: 1}) {
+		t.Fatalf("fim_date_excl inesperado na virada de ano: %+v", capturedParams["fim_date_excl"])
+	}
+
+	// Meses inválidos -> 422 (spec 033 REQ-3)
+	for _, invalidURL := range []string{
+		"/api/v1/relatorio-mensal/dados?cidades=Florian%C3%B3polis&inicio=2025-13&fim=2025-13",
+		"/api/v1/relatorio-mensal/dados?cidades=Florian%C3%B3polis&inicio=2025-00&fim=2025-01",
+		"/api/v1/relatorio-mensal/dados?cidades=Florian%C3%B3polis&inicio=0000-01&fim=2025-01",
+		"/api/v1/relatorio-mensal/dados?cidades=Florian%C3%B3polis&inicio=2025-01&fim=9999-12",
+	} {
+		recInv := httptest.NewRecorder()
+		h.ServeHTTP(recInv, httptest.NewRequest(http.MethodGet, invalidURL, nil))
+		if recInv.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: esperado 422, obtido %d", invalidURL, recInv.Code)
+		}
+	}
+}
+
+func TestCalculationsAndEmptyMart(t *testing.T) {
+	// Testa cálculos em Go (spec 026 REQ-4): cidades._resumo, comparativo resumo e desvio dia-vs-historico
+	h := setupTestAPI(t, defaultFakeBQ())
+
+	recClima := httptest.NewRecorder()
+	h.ServeHTTP(recClima, httptest.NewRequest(http.MethodGet, "/api/v1/cidades/clima?city=Florian%C3%B3polis&days=90", nil))
+	var climaResp CidadeClimaResponse
+	if err := json.Unmarshal(recClima.Body.Bytes(), &climaResp); err != nil {
+		t.Fatal(err)
+	}
+	if climaResp.Resumo == nil || *climaResp.Resumo.TempMaxMean != 28.0 || climaResp.Resumo.TempAnomalyMean != nil || climaResp.Resumo.DiasChuva != 1 {
+		t.Fatalf("resumo de cidades inesperado: %+v", climaResp.Resumo)
+	}
+
+	recHist := httptest.NewRecorder()
+	h.ServeHTTP(recHist, httptest.NewRequest(http.MethodGet, "/api/v1/comparativo/dia-vs-historico?city=Florian%C3%B3polis&date=2026-09-01", nil))
+	var histResp DiaVsHistoricoResponse
+	if err := json.Unmarshal(recHist.Body.Bytes(), &histResp); err != nil {
+		t.Fatal(err)
+	}
+	if histResp.Desvio == nil || *histResp.Desvio.Medio != 2.0 {
+		t.Fatalf("desvio dia-vs-historico inesperado: %+v", histResp.Desvio)
+	}
+
+	// Mart vazio -> respostas vazias válidas (spec 026 REQ-2)
+	emptyBQ := &fakeBQ{maxDates: map[string]*string{}, minDates: map[string]*string{}}
+	hEmpty := setupTestAPI(t, emptyBQ)
+	recEmpty := httptest.NewRecorder()
+	hEmpty.ServeHTTP(recEmpty, httptest.NewRequest(http.MethodGet, "/api/v1/temperatura/rankings?days=7", nil))
+	if recEmpty.Code != http.StatusOK || !strings.Contains(recEmpty.Body.String(), `"quentes":[]`) {
+		t.Fatalf("esperado quentes:[] em mart vazio, obtido %d %s", recEmpty.Code, recEmpty.Body.String())
 	}
 }

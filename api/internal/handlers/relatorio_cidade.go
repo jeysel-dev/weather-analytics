@@ -50,17 +50,19 @@ func (in *relatorioCidadeInput) Resolve(ctx huma.Context) []error {
 	return nil
 }
 
-type relDiaBQRow struct {
-	CityName        string               `bigquery:"city_name"`
+// relCidadeGroupingBQRow representa uma linha do resultado unificado com GROUPING SETS (spec 031):
+//   - g_cidade == 0 && g_dia == 0 -> linha diária (colunas dia_* sem arredondamento)
+//   - g_cidade == 0 && g_dia == 1 -> subtotal por cidade (colunas arredondadas 1 casa)
+//   - g_cidade == 1 && g_dia == 1 -> total geral (colunas arredondadas 1 casa)
+type relCidadeGroupingBQRow struct {
+	GCidade         int64                `bigquery:"g_cidade"`
+	GDia            int64                `bigquery:"g_dia"`
+	CityName        bigquery.NullString  `bigquery:"city_name"`
 	Date            bigquery.NullDate    `bigquery:"date"`
-	TempMaxC        bigquery.NullFloat64 `bigquery:"temp_max_c"`
-	TempMinC        bigquery.NullFloat64 `bigquery:"temp_min_c"`
-	PrecipitationMM bigquery.NullFloat64 `bigquery:"precipitation_mm"`
-	WindSpeedMaxKmh bigquery.NullFloat64 `bigquery:"wind_speed_max_kmh"`
-}
-
-type relSubBQRow struct {
-	CityName        string               `bigquery:"city_name"`
+	DiaTempMax      bigquery.NullFloat64 `bigquery:"dia_temp_max"`
+	DiaTempMin      bigquery.NullFloat64 `bigquery:"dia_temp_min"`
+	DiaPrecip       bigquery.NullFloat64 `bigquery:"dia_precip"`
+	DiaVento        bigquery.NullFloat64 `bigquery:"dia_vento"`
 	TempMaxima      bigquery.NullFloat64 `bigquery:"temp_maxima"`
 	TempMaximaMedia bigquery.NullFloat64 `bigquery:"temp_maxima_media"`
 	TempMinima      bigquery.NullFloat64 `bigquery:"temp_minima"`
@@ -68,24 +70,6 @@ type relSubBQRow struct {
 	PrecipAcumulada bigquery.NullFloat64 `bigquery:"precip_acumulada"`
 	VentoMaximo     bigquery.NullFloat64 `bigquery:"vento_maximo"`
 }
-
-type relTotalBQRow struct {
-	TempMaxima      bigquery.NullFloat64 `bigquery:"temp_maxima"`
-	TempMaximaMedia bigquery.NullFloat64 `bigquery:"temp_maxima_media"`
-	TempMinima      bigquery.NullFloat64 `bigquery:"temp_minima"`
-	TempMinimaMedia bigquery.NullFloat64 `bigquery:"temp_minima_media"`
-	PrecipAcumulada bigquery.NullFloat64 `bigquery:"precip_acumulada"`
-	VentoMaximo     bigquery.NullFloat64 `bigquery:"vento_maximo"`
-}
-
-const relCidadeAggSQL = `
-	ROUND(MAX(temp_max_c), 1)         AS temp_maxima,
-	ROUND(AVG(temp_max_c), 1)         AS temp_maxima_media,
-	ROUND(MIN(temp_min_c), 1)         AS temp_minima,
-	ROUND(AVG(temp_min_c), 1)         AS temp_minima_media,
-	ROUND(SUM(precipitation_mm), 1)   AS precip_acumulada,
-	ROUND(MAX(wind_speed_max_kmh), 1) AS vento_maximo
-`
 
 func (s *Service) registerRelatorioCidade(api huma.API) {
 	huma.Register(api, huma.Operation{
@@ -129,75 +113,70 @@ func (s *Service) registerRelatorioCidade(api huma.API) {
 			return nil, huma.Error500InternalServerError("erro montando tabela", err)
 		}
 
-		var diasBQ []relDiaBQRow
+		// Consulta única com GROUPING SETS devolvendo dias, subtotais e total geral (spec 031).
+		var rows []relCidadeGroupingBQRow
 		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT city_name, date, temp_max_c, temp_min_c, precipitation_mm, wind_speed_max_kmh
+			SELECT
+			  GROUPING(city_name)               AS g_cidade,
+			  GROUPING(date)                    AS g_dia,
+			  city_name,
+			  date,
+			  MAX(temp_max_c)                   AS dia_temp_max,
+			  MIN(temp_min_c)                   AS dia_temp_min,
+			  SUM(precipitation_mm)             AS dia_precip,
+			  MAX(wind_speed_max_kmh)           AS dia_vento,
+			  ROUND(MAX(temp_max_c), 1)         AS temp_maxima,
+			  ROUND(AVG(temp_max_c), 1)         AS temp_maxima_media,
+			  ROUND(MIN(temp_min_c), 1)         AS temp_minima,
+			  ROUND(AVG(temp_min_c), 1)         AS temp_minima_media,
+			  ROUND(SUM(precipitation_mm), 1)   AS precip_acumulada,
+			  ROUND(MAX(wind_speed_max_kmh), 1) AS vento_maximo
 			FROM %s
 			WHERE city_name IN (%s)
 			  AND date BETWEEN @inicio AND @fim
-			ORDER BY city_name, date
-		`, tbl, inList), params, &diasBQ); err != nil {
-			return nil, huma.Error500InternalServerError("erro consultando dias do relatório", err)
+			GROUP BY GROUPING SETS ((city_name, date), (city_name), ())
+			ORDER BY g_cidade, city_name, g_dia, date
+		`, tbl, inList), params, &rows); err != nil {
+			return nil, huma.Error500InternalServerError("erro consultando relatório por cidade", err)
 		}
 
-		var subsBQ []relSubBQRow
-		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT city_name, %s
-			FROM %s
-			WHERE city_name IN (%s)
-			  AND date BETWEEN @inicio AND @fim
-			GROUP BY city_name
-			ORDER BY city_name
-		`, relCidadeAggSQL, tbl, inList), params, &subsBQ); err != nil {
-			return nil, huma.Error500InternalServerError("erro consultando subtotais", err)
-		}
-
-		var totalBQ []relTotalBQRow
-		if err := s.bq.QueryInto(ctx, fmt.Sprintf(`
-			SELECT %s
-			FROM %s
-			WHERE city_name IN (%s)
-			  AND date BETWEEN @inicio AND @fim
-		`, relCidadeAggSQL, tbl, inList), params, &totalBQ); err != nil {
-			return nil, huma.Error500InternalServerError("erro consultando total geral", err)
-		}
-
-		dias := make([]RelatorioDiaRow, 0, len(diasBQ))
-		for _, r := range diasBQ {
-			dias = append(dias, RelatorioDiaRow{
-				Date:            r.Date.Date.String(),
-				CityName:        r.CityName,
-				TempMaxC:        bq.NullFloatPtr(r.TempMaxC),
-				TempMinC:        bq.NullFloatPtr(r.TempMinC),
-				PrecipitationMM: bq.NullFloatPtr(r.PrecipitationMM),
-				WindSpeedMaxKmh: bq.NullFloatPtr(r.WindSpeedMaxKmh),
-			})
-		}
-
-		subs := make([]RelatorioSubtotalRow, 0, len(subsBQ))
-		for _, r := range subsBQ {
-			subs = append(subs, RelatorioSubtotalRow{
-				CityName:        r.CityName,
-				TempMaxima:      bq.NullFloatPtr(r.TempMaxima),
-				TempMaximaMedia: bq.NullFloatPtr(r.TempMaximaMedia),
-				TempMinima:      bq.NullFloatPtr(r.TempMinima),
-				TempMinimaMedia: bq.NullFloatPtr(r.TempMinimaMedia),
-				PrecipAcumulada: bq.NullFloatPtr(r.PrecipAcumulada),
-				VentoMaximo:     bq.NullFloatPtr(r.VentoMaximo),
-			})
-		}
-
+		dias := make([]RelatorioDiaRow, 0)
+		subs := make([]RelatorioSubtotalRow, 0)
 		var totalGeral *RelatorioSubtotalRow
-		if len(totalBQ) > 0 && totalBQ[0].TempMaxima.Valid {
-			t := totalBQ[0]
-			totalGeral = &RelatorioSubtotalRow{
-				CityName:        "Total Geral",
-				TempMaxima:      bq.NullFloatPtr(t.TempMaxima),
-				TempMaximaMedia: bq.NullFloatPtr(t.TempMaximaMedia),
-				TempMinima:      bq.NullFloatPtr(t.TempMinima),
-				TempMinimaMedia: bq.NullFloatPtr(t.TempMinimaMedia),
-				PrecipAcumulada: bq.NullFloatPtr(t.PrecipAcumulada),
-				VentoMaximo:     bq.NullFloatPtr(t.VentoMaximo),
+
+		for _, r := range rows {
+			switch {
+			case r.GCidade == 0 && r.GDia == 0:
+				dias = append(dias, RelatorioDiaRow{
+					Date:            r.Date.Date.String(),
+					CityName:        r.CityName.StringVal,
+					TempMaxC:        bq.NullFloatPtr(r.DiaTempMax),
+					TempMinC:        bq.NullFloatPtr(r.DiaTempMin),
+					PrecipitationMM: bq.NullFloatPtr(r.DiaPrecip),
+					WindSpeedMaxKmh: bq.NullFloatPtr(r.DiaVento),
+				})
+			case r.GCidade == 0 && r.GDia == 1:
+				subs = append(subs, RelatorioSubtotalRow{
+					CityName:        r.CityName.StringVal,
+					TempMaxima:      bq.NullFloatPtr(r.TempMaxima),
+					TempMaximaMedia: bq.NullFloatPtr(r.TempMaximaMedia),
+					TempMinima:      bq.NullFloatPtr(r.TempMinima),
+					TempMinimaMedia: bq.NullFloatPtr(r.TempMinimaMedia),
+					PrecipAcumulada: bq.NullFloatPtr(r.PrecipAcumulada),
+					VentoMaximo:     bq.NullFloatPtr(r.VentoMaximo),
+				})
+			case r.GCidade == 1 && r.GDia == 1:
+				if r.TempMaxima.Valid {
+					totalGeral = &RelatorioSubtotalRow{
+						CityName:        "Total Geral",
+						TempMaxima:      bq.NullFloatPtr(r.TempMaxima),
+						TempMaximaMedia: bq.NullFloatPtr(r.TempMaximaMedia),
+						TempMinima:      bq.NullFloatPtr(r.TempMinima),
+						TempMinimaMedia: bq.NullFloatPtr(r.TempMinimaMedia),
+						PrecipAcumulada: bq.NullFloatPtr(r.PrecipAcumulada),
+						VentoMaximo:     bq.NullFloatPtr(r.VentoMaximo),
+					}
+				}
 			}
 		}
 

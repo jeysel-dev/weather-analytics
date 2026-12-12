@@ -23,7 +23,19 @@ type QueryRunner interface {
 	QueryInto(ctx context.Context, sql string, params map[string]any, dest any) error
 	MaxDate(ctx context.Context, table string) (*string, error)
 	MinDate(ctx context.Context, table string) (*string, error)
+	Ready(ctx context.Context) error
 	Close() error
+}
+
+const (
+	ReadySuccessTTL = 60 * time.Second
+	ReadyFailureTTL = 15 * time.Second
+	ReadyTimeout    = 3 * time.Second
+)
+
+type readyFlight struct {
+	done chan struct{}
+	err  error
 }
 
 type cacheEntry struct {
@@ -32,7 +44,7 @@ type cacheEntry struct {
 }
 
 // Client encapsula o *bigquery.Client (inicialização lazy/singleton thread-safe),
-// MaximumBytesBilled explícito e cache TTL em memória para metadados de data.
+// MaxBytesBilled explícito e cache TTL em memória para metadados de data e readiness.
 type Client struct {
 	cfg config.Config
 
@@ -42,6 +54,12 @@ type Client struct {
 	metaMu    sync.RWMutex
 	metaCache map[string]cacheEntry
 	nowFunc   func() time.Time
+
+	readyMu      sync.Mutex
+	readyExpires time.Time
+	readyErr     error
+	readyInFl    *readyFlight
+	readyProbeFn func(ctx context.Context) error
 }
 
 // NewClient cria o wrapper de BigQuery sem abrir conexão imediata (permite boot
@@ -206,6 +224,80 @@ func (c *Client) MaxDate(ctx context.Context, table string) (*string, error) {
 // MinDate retorna MIN(date) em formato "YYYY-MM-DD" com cache TTL thread-safe.
 func (c *Client) MinDate(ctx context.Context, table string) (*string, error) {
 	return c.cachedMeta(ctx, "min_date", table, "MIN(date)")
+}
+
+// Ready testa conectividade com BigQuery (SELECT 1, 0 bytes, timeout 3s),
+// com cache (60s sucesso / 15s falha) e coalescing de chamadas simultâneas (spec 032).
+func (c *Client) Ready(ctx context.Context) error {
+	now := c.nowFunc()
+
+	c.readyMu.Lock()
+	if now.Before(c.readyExpires) {
+		err := c.readyErr
+		c.readyMu.Unlock()
+		return err
+	}
+	if c.readyInFl != nil {
+		fl := c.readyInFl
+		c.readyMu.Unlock()
+		select {
+		case <-fl.done:
+			return fl.err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	fl := &readyFlight{done: make(chan struct{})}
+	c.readyInFl = fl
+	probeFn := c.readyProbeFn
+	c.readyMu.Unlock()
+
+	probeCtx, cancel := context.WithTimeout(ctx, ReadyTimeout)
+	defer cancel()
+
+	var err error
+	if probeFn != nil {
+		err = probeFn(probeCtx)
+	} else {
+		err = c.probeSelect1(probeCtx)
+	}
+
+	ttl := ReadySuccessTTL
+	if err != nil {
+		ttl = ReadyFailureTTL
+	}
+
+	c.readyMu.Lock()
+	c.readyErr = err
+	c.readyExpires = c.nowFunc().Add(ttl)
+	fl.err = err
+	close(fl.done)
+	c.readyInFl = nil
+	c.readyMu.Unlock()
+
+	return err
+}
+
+func (c *Client) probeSelect1(ctx context.Context) error {
+	cl, err := c.getClient(ctx)
+	if err != nil {
+		return err
+	}
+	q := cl.Query("SELECT 1")
+	q.Labels = map[string]string{"probe": "readiness"}
+	if c.cfg.BQLocation != "" {
+		q.Location = c.cfg.BQLocation
+	}
+	it, err := q.Read(ctx)
+	if err != nil {
+		return err
+	}
+	var vals []bigquery.Value
+	err = it.Next(&vals)
+	if errors.Is(err, iterator.Done) {
+		return nil
+	}
+	return err
 }
 
 // ParseCivilDate converte "YYYY-MM-DD" para civil.Date (parâmetro DATE nativo do BigQuery).

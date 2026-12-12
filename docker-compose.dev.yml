@@ -4,7 +4,7 @@
 #   docker compose -f docker-compose.dev.yml run --rm go-dev sh -c "cd api && go test -v -race ./..."
 services:
   go-dev:
-    image: golang:1.24-bookworm
+    image: golang:1.26-bookworm
     working_dir: /workspace
     volumes:
       - .:/workspace

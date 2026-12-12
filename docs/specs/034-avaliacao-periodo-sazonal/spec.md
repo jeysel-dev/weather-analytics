@@ -1,0 +1,109 @@
+# Avaliação do período usado no resumo sazonal
+
+## Tipo
+[ ] Nova feature  [x] Melhoria  [ ] Bug fix  [ ] Refatoração  [ ] Spec retroativa
+
+## Status
+[x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
+
+Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+
+## Resumo
+Decidir se as médias por estação da home devem incluir os dados de 2021 a 2023, hoje ignorados, e
+se a tela deve informar o período. Esta spec é uma avaliação e termina numa decisão registrada.
+
+## Contexto
+Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+
+- **[V]** `dim_datas` cobre de 2024-01-01 a 2030-12-31 (`dbt/models/marts/dim_datas.sql:17`).
+- **[V]** `/temperatura/sazonal` usa `INNER JOIN` com ela, o que descarta datas anteriores
+  (`api/internal/handlers/temperatura.go`).
+- **[V]** A [[002-daylight-hours-threshold]] registra dados de 2021 a 2025 no mart diário.
+- **[V]** A home diz "Médias históricas por estação", sem o período
+  (`api/internal/web/templates/home.html:41`).
+- **[V]** Na API, só esse endpoint usa `dim_datas`.
+- **[V]** O período 2024–2030 está documentado no README, no steering e no `dim_datas.yml`. Não
+  foi encontrado motivo registrado para excluir os anos anteriores.
+
+## Requirements (EARS)
+
+### Funcionais
+- REQ-1: WHEN a avaliação começar, the system SHALL registrar a primeira data e os dias
+  disponíveis por ano em `mart_climate__daily_facts`.
+- REQ-2: The system SHALL comparar as cinco médias de cada estação com e sem 2021 a 2023.
+- REQ-3: WHEN a comparação terminar, the system SHALL registrar nesta spec a opção escolhida.
+- REQ-4: IF o período mudar, the system SHALL atualizar a documentação e informar o período na
+  home na mesma entrega.
+
+### Não-funcionais
+- REQ-5: The system SHALL não alterar tabelas de produção durante a avaliação.
+
+## Design
+### Decisões de arquitetura
+| Opção | Vantagens | Desvantagens |
+|---|---|---|
+| A. Manter 2024 em diante e mostrar o período | Números não mudam; a tela fica clara | Usa menos histórico |
+| B. `dim_datas` começar em 2021 e mostrar o período | Média com mais anos | Muda os números da home |
+| C. Não mudar nada | Sem trabalho | "Históricas" continua sem dizer de quando |
+
+**Recomendação do rascunho:** B, se V1 confirmar anos completos desde 2021; caso contrário, A. Mostrar
+o período nos dois casos.
+
+### Componentes afetados
+- A e B: `api/internal/web/templates/home.html` e a forma de obter o período (API ou texto).
+- B: `dbt/models/marts/dim_datas.sql`, `schema/dim_datas.yml`, `README.md` e
+  `docs/steering/weather-analytics.md`.
+
+### Impacto em contratos
+- **API:** nenhum em C. Em A e B, campos opcionais de período, se vierem pela API.
+- **Dados:** em B, os valores de `/temperatura/sazonal` mudam.
+- **Consumidores externos:** ferramentas de BI que leiam `dim_datas` veriam mais linhas em B
+  (ver V3).
+
+## Critérios de aceite
+- [ ] Cobertura por ano registrada nesta spec.
+- [ ] Tabela das cinco médias por estação, com e sem 2021 a 2023.
+- [ ] Opção escolhida, com motivo e data.
+- [ ] Se A ou B: o período exibido confere com as datas usadas no cálculo.
+
+## Casos de borda
+- Ano incompleto no início do histórico → pesa mais numa estação; considerar só anos completos.
+- Verão atravessa dois anos → a média é por estação, não por ano, e não é afetada.
+
+## Riscos
+- Mudar números públicos sem explicação gera dúvida; por isso o REQ-4.
+- A consulta de avaliação varre a tabela diária; limitar com `MaxBytesBilled`.
+
+## Dependências
+- A avaliação não depende de outra spec.
+- Se B for escolhida, a implementação é **bloqueada por** [[026-testes-dados-endpoints]].
+- Relacionada: [[029-mart-sazonal]], que preserva o período atual até esta decisão.
+
+## Decisões e pendências
+Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
+resposta e a data.
+
+### Decisões do responsável
+| ID | Decisão | Recomendação | Bloqueia | Situação |
+|---|---|---|---|---|
+| D1 | O resumo deve incluir 2021 a 2023? | Sim, se V1 confirmar anos completos | Implementação | Aberta |
+| D2 | A home deve mostrar o período usado? | Sim, em qualquer caso | Implementação | Aberta |
+| D3 | Qual o limite de bytes aprovado para a avaliação? | 1 GB | Início | Aberta |
+
+### Verificações
+| ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
+|---|---|---|---|---|
+| V1 | O histórico de 2021 a 2023 ainda existe, e os anos estão completos? | Data mínima e contagem de dias por ano no mart diário | D1 | Aberta |
+| V2 | Quanto mudam as médias? | Comparação do REQ-2 | D1 | Aberta |
+| V3 | Alguma ferramenta externa lê `dim_datas`? Um comentário do modelo cita o Looker Studio | Perguntar ao responsável ou consultar o histórico de jobs | Opção B | Aberta |
+
+## Fora do escopo
+- Desempenho do endpoint (spec 029).
+- Recuperar ou importar histórico novo.
+
+## Referências de código
+- `dbt/models/marts/dim_datas.sql` — período e definição das estações.
+- `api/internal/handlers/temperatura.go` — junção que limita o período.
+
+## Ver também
+- [[029-mart-sazonal]] — cálculo do resumo uma vez por carga.

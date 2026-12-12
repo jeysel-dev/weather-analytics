@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"cloud.google.com/go/bigquery"
+	"cloud.google.com/go/civil"
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/jeysel-dev/weather-analytics/api/internal/bq"
@@ -83,7 +85,33 @@ type mensalTotalBQRow struct {
 	VentoMaximo     bigquery.NullFloat64 `bigquery:"vento_maximo"`
 }
 
-var monthRe = regexp.MustCompile(`^\d{4}-\d{2}$`)
+// parseYearMonth valida estritamente YYYY-MM (ano 0001..9999, mês 01..12) e
+// devolve o 1º dia do mês (para filtro na coluna de partição `date` — spec 033).
+func parseYearMonth(s string) (civil.Date, error) {
+	if len(s) != 7 || s[4] != '-' {
+		return civil.Date{}, fmt.Errorf("formato inválido: %q", s)
+	}
+	year, err := strconv.Atoi(s[:4])
+	if err != nil || year < 1 || year > 9999 {
+		return civil.Date{}, fmt.Errorf("ano inválido: %q", s)
+	}
+	month, err := strconv.Atoi(s[5:])
+	if err != nil || month < 1 || month > 12 {
+		return civil.Date{}, fmt.Errorf("mês inválido: %q", s)
+	}
+	return civil.Date{Year: year, Month: time.Month(month), Day: 1}, nil
+}
+
+// nextMonthFirstDay devolve o 1º dia do mês seguinte para limite superior exclusivo (`date < @fim_date_excl`).
+func nextMonthFirstDay(d civil.Date) (civil.Date, error) {
+	if d.Month == time.December {
+		if d.Year >= 9999 {
+			return civil.Date{}, fmt.Errorf("mês final fora do intervalo representável: %s", d.String())
+		}
+		return civil.Date{Year: d.Year + 1, Month: time.January, Day: 1}, nil
+	}
+	return civil.Date{Year: d.Year, Month: d.Month + 1, Day: 1}, nil
+}
 
 const relMensalAggSQL = `
 	ROUND(AVG(temp_max_c), 1)                        AS temp_max_media,
@@ -105,10 +133,19 @@ func (s *Service) registerRelatorioMensal(api huma.API) {
 		if len(in.Cidades) == 0 {
 			return nil, huma.Error422UnprocessableEntity("Informe ao menos uma cidade.")
 		}
-		if !monthRe.MatchString(in.Inicio) || !monthRe.MatchString(in.Fim) {
-			return nil, huma.Error422UnprocessableEntity("`inicio`/`fim` devem ser YYYY-MM.")
+		inicioDate, err := parseYearMonth(in.Inicio)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("`inicio`/`fim` devem ser YYYY-MM válidos.")
 		}
-		if in.Inicio > in.Fim {
+		fimMonthStart, err := parseYearMonth(in.Fim)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("`inicio`/`fim` devem ser YYYY-MM válidos.")
+		}
+		fimDateExcl, err := nextMonthFirstDay(fimMonthStart)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("`fim` fora do intervalo representável.")
+		}
+		if inicioDate.After(fimMonthStart) {
 			return nil, huma.Error422UnprocessableEntity("`inicio` posterior a `fim`.")
 		}
 		for _, city := range in.Cidades {
@@ -118,14 +155,21 @@ func (s *Service) registerRelatorioMensal(api huma.API) {
 		}
 
 		placeholders := make([]string, len(in.Cidades))
-		params := map[string]any{"inicio": in.Inicio, "fim": in.Fim}
+		params := map[string]any{
+			"inicio":        in.Inicio,
+			"fim":           in.Fim,
+			"inicio_date":   inicioDate,
+			"fim_date_excl": fimDateExcl,
+		}
 		for i, c := range in.Cidades {
 			key := fmt.Sprintf("c%d", i)
 			placeholders[i] = "@" + key
 			params[key] = c
 		}
+		// Filtro em `date` poda partições mensais no BigQuery (spec 033);
+		// `year_month` é mantido por redundância e aproveitamento do cluster.
 		where := fmt.Sprintf(
-			"WHERE city_name IN (%s)\n  AND year_month BETWEEN @inicio AND @fim",
+			"WHERE city_name IN (%s)\n  AND date >= @inicio_date\n  AND date < @fim_date_excl\n  AND year_month BETWEEN @inicio AND @fim",
 			strings.Join(placeholders, ", "),
 		)
 

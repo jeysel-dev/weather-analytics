@@ -58,6 +58,7 @@ func main() {
 	router.Use(middleware.Recoverer)
 
 	renderer.RegisterRoutes(router)
+	web.RegisterReadyRoute(router, bqClient.Ready)
 
 	humaCfg := huma.DefaultConfig("Weather Analytics — API", "1.0.0")
 	humaCfg.Info.Description = "Camada de serving do dashboard: páginas SSR (html/template) + endpoints JSON (/api/v1/*)."

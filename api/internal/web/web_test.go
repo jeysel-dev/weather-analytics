@@ -1,7 +1,9 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -186,5 +188,29 @@ func TestStaticAssetsCacheControlImmutable(t *testing.T) {
 	cc := rec.Header().Get("Cache-Control")
 	if !strings.Contains(cc, "immutable") {
 		t.Fatalf("esperado Cache-Control immutable em asset com hash, obtido %q", cc)
+	}
+}
+
+func TestReadyEndpointSuccessAndSanitizedError(t *testing.T) {
+	rOK := chi.NewRouter()
+	RegisterReadyRoute(rOK, func(ctx context.Context) error { return nil })
+	recOK := httptest.NewRecorder()
+	rOK.ServeHTTP(recOK, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recOK.Code != http.StatusOK || !strings.Contains(recOK.Body.String(), `"ok"`) {
+		t.Fatalf("esperado 200 ok, obtido %d %s", recOK.Code, recOK.Body.String())
+	}
+
+	rFail := chi.NewRouter()
+	RegisterReadyRoute(rFail, func(ctx context.Context) error {
+		return errors.New("project=my-secret-proj key=/app/secrets/sa.json")
+	})
+	recFail := httptest.NewRecorder()
+	rFail.ServeHTTP(recFail, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recFail.Code != http.StatusServiceUnavailable {
+		t.Fatalf("esperado 503, obtido %d", recFail.Code)
+	}
+	body := recFail.Body.String()
+	if strings.Contains(body, "my-secret-proj") || strings.Contains(body, "/app/secrets") {
+		t.Fatalf("resposta 503 vazou detalhes internos: %s", body)
 	}
 }

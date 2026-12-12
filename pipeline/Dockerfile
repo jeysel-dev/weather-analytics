@@ -5,7 +5,7 @@
 # stage 2 mantém intacto o ambiente `dbt-bigquery` + `run_pipeline.sh`.
 # Contexto de build: raiz do repositório.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM golang:1.24-alpine AS ingest-builder
+FROM golang:1.26-alpine AS ingest-builder
 
 WORKDIR /src/ingest
 

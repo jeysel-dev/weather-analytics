@@ -2,11 +2,13 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -122,6 +124,27 @@ func (r *Renderer) RegisterRoutes(router chi.Router) {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 		fileServer.ServeHTTP(w, req)
+	})
+}
+
+// RegisterReadyRoute registra GET /ready fora do OpenAPI (spec 032).
+// Detalhes internos de erro ficam apenas no log; a resposta 503 é genérica.
+func RegisterReadyRoute(router chi.Router, check func(ctx context.Context) error) {
+	router.Get("/ready", func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if check == nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "unavailable"})
+			return
+		}
+		if err := check(req.Context()); err != nil {
+			slog.Warn("BigQuery readiness check falhou", "error", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "unavailable"})
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
 }
 

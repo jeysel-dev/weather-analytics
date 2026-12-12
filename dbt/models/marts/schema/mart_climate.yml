@@ -274,3 +274,60 @@ models:
 
       - name: uv_index_max
         description: "Índice UV máximo no dia do alerta."
+
+  # ── mart_climate__mesoregion_daily (spec 028) ──────────────────────────────
+  - name: mart_climate__mesoregion_daily
+    description: >
+      Agregação diária por macrorregião de Santa Catarina (1 linha por date × mesoregion),
+      derivada de mart_climate__daily_facts com médias sem arredondamento e contagens de não nulos.
+    tags: ["marts", "daily", "mesoregion"]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - date
+            - mesoregion
+    columns:
+      - name: date
+        description: "Data da observação."
+        tests: [not_null]
+      - name: mesoregion
+        description: "Macrorregião de SC (pode ser nula caso exista registro sem macrorregião)."
+      - name: temp_avg_c
+        description: "Média diária de temperatura média (°C, sem arredondamento)."
+      - name: temp_avg_count
+        description: "Quantidade de municípios com temp_avg_c não nulo na data."
+        tests: [not_null]
+      - name: temp_anomaly_c
+        description: "Média diária de anomalia térmica (°C, sem arredondamento)."
+      - name: temp_anomaly_count
+        description: "Quantidade de municípios com temp_anomaly_c não nulo na data."
+        tests: [not_null]
+      - name: precipitation_mm
+        description: "Média diária de precipitação (mm, sem arredondamento)."
+      - name: precipitation_count
+        description: "Quantidade de municípios com precipitation_mm não nulo na data."
+        tests: [not_null]
+
+  # ── mart_climate__seasonal (spec 029) ──────────────────────────────────────
+  - name: mart_climate__seasonal
+    description: >
+      Resumo climático histórico por estação do Hemisfério Sul (até 4 linhas),
+      recalculado a cada carga a partir de mart_climate__daily_facts × dim_datas.
+    tags: ["marts", "seasonal"]
+    columns:
+      - name: estacao
+        description: "Estação do ano no Hemisfério Sul."
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              values: ["Verão", "Outono", "Inverno", "Primavera"]
+      - name: first_date
+        description: "Primeira data considerada no cálculo."
+        tests: [not_null]
+      - name: last_date
+        description: "Última data considerada no cálculo."
+        tests: [not_null]
+      - name: days_count
+        description: "Quantidade de dias distintos incluídos na estação."
+        tests: [not_null]
