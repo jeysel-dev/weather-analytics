@@ -10,6 +10,6 @@ resources:
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel-dev/weather-analytics/api
-    # Promovido em 2026-12-12 — caddb6f (specs 026/031/032/033 + Go 1.26 zero CVEs).
-    # Versão anterior em produção (rollback): 8b7f3de (commit a21aff7).
-    newTag: "caddb6f"
+    # Promovido em 2026-12-12 — a7ea052 (cutover API para mart_climate__mesoregion_daily e mart_climate__seasonal, specs 028/029).
+    # Versão anterior em produção (rollback): caddb6f (commit 116cf1e).
+    newTag: "a7ea052"
