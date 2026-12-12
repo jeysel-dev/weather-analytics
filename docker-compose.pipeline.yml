@@ -3,7 +3,7 @@
 # Para uso local, defina SECRETS_DIR, LOGS_DIR e ENV_FILE (ou use os defaults).
 services:
   weather-pipeline:
-    image: ghcr.io/jeysel-dev/weather-pipeline:latest
+    image: ghcr.io/jeysel/weather-pipeline:latest
     container_name: weather-pipeline
     restart: "no"
     volumes:

@@ -37,7 +37,7 @@
 -- real vive no checkout do repo `infra` no servidor e usa a tag `:latest` (não
 -- pinada) — confirmar antes de assumir.
 --
--- 1. A imagem `ghcr.io/jeysel-dev/weather-pipeline:latest` com o `dbt/` novo
+-- 1. A imagem `ghcr.io/jeysel/weather-pipeline:latest` com o `dbt/` novo
 --    já publicada (push em `main` tocando `dbt/**` dispara isso sozinho via
 --    `build-and-push.yml`) e já puxada no servidor.
 -- 2. O seed recarregado no BigQuery com os valores novos. Não existe

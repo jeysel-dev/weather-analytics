@@ -42,7 +42,7 @@ raiz do repositório.
 
 ```bash
 # A imagem contém uma cópia de dbt/: refaça o build depois de alterar modelos
-docker build -t ghcr.io/jeysel-dev/weather-pipeline:latest -f pipeline/Dockerfile .
+docker build -t ghcr.io/jeysel/weather-pipeline:latest -f pipeline/Dockerfile .
 
 # Atalho para executar o dbt no container
 dbtw() {

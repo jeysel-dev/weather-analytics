@@ -148,7 +148,7 @@ docker run --rm --read-only -p 8000:8000 \
 ### 4. Pipeline (Ingestão Go + dbt)
 O build usa a mesma tag do `docker-compose.pipeline.yml`, para que o compose execute a imagem local em vez da publicada no GHCR. Esta execução grava no BigQuery do projeto configurado em `.env.prod`.
 ```bash
-docker build -t ghcr.io/jeysel-dev/weather-pipeline:latest -f pipeline/Dockerfile .
+docker build -t ghcr.io/jeysel/weather-pipeline:latest -f pipeline/Dockerfile .
 docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline
 ```
 
