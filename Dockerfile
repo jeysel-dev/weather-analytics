@@ -1,9 +1,9 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Weather Analytics — API (Go 1.24) + frontend (web/, Vite) — spec 036
+# Weather Analytics — API (Go 1.26) + frontend (web/, Vite) — spec 036
 #
 # Multi-stage:
 #   1. node:22-slim                     -> build do frontend Vite
-#   2. golang:1.24-alpine (CGO_ENABLED=0) -> binário estático com templates e assets embarcados (embed.FS)
+#   2. golang:1.26-alpine (CGO_ENABLED=0) -> binário estático com templates e assets embarcados (embed.FS)
 #   3. gcr.io/distroless/static-debian12 -> imagem final mínima, non-root (1000:1000), read-only rootfs
 #
 # Contexto de build: RAIZ do repositório.
