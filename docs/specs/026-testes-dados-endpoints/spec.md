@@ -6,7 +6,12 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24 após [[036-migracao-api-go]]), aguardando revisão humana. Camada 1 básica já entregue na 036; faltam asserções detalhadas de valores e Camada 2 manual.
+Implementada **parcialmente** em 2026-12-12 (`caddb6f`).
+- **Entregue:** inventário dos 33 endpoints contra o `/openapi.json`, cálculos em Go, erros 404 e 422,
+  um caso de mart vazio e a estimativa por `DryRun` (`api/internal/bq/integration_test.go`, com a
+  tag `bqintegration`).
+- **Falta:** asserção de valores em todos os endpoints (REQ-1), mart vazio em cada endpoint com
+  data-âncora (REQ-2) e a comparação antes e depois contra o BigQuery (REQ-5 e REQ-6).
 
 ## Resumo
 Criar testes que validem os dados devolvidos por `/api/v1/*`, para que as specs 027 a 032 possam
@@ -14,6 +19,7 @@ mudar consultas e marts sem alterar resultados em silêncio. **Pré-requisito de
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** A Serving API foi migrada para Go 1.24 (`chi/v5` + `Huma v2` + `cloud.google.com/go/bigquery`, [[036-migracao-api-go]]).
 - **[V]** Já existe cobertura unitária com `-race` em `api/internal/web/web_test.go`, `api/internal/labels/labels_test.go`, `api/internal/bq/client_test.go` e `api/internal/handlers/handlers_test.go` (chamando todos os 33 endpoints JSON em 13 domínios, além de `/openapi.json` e `/docs`), mas a maior parte dos subtestes de `TestAll13DomainsAndOpenAPI` ainda valida principalmente status `200`, e não todos os campos/cálculos de borda.
@@ -71,9 +77,9 @@ com tolerância numérica. Os dados de origem são `FLOAT64`, então a última c
 - **Consumidores externos:** nenhum.
 
 ## Critérios de aceite
-- [ ] Um teste de inventário compara as rotas `/api/v1/*` registradas com as cobertas e falha se
+- [x] Um teste de inventário compara as rotas `/api/v1/*` registradas com as cobertas e falha se
   faltar alguma.
-- [ ] `go test -v -race ./...` em `api/` passa sem variáveis do GCP e sem rede.
+- [x] `go test -v -race ./...` em `api/` passa sem variáveis do GCP e sem rede.
 - [ ] Trocar de propósito um campo ou um cálculo em cada router faz algum teste falhar.
 - [ ] A comparação manual de uma versão com ela mesma dá zero diferenças.
 - [ ] A comparação manual mostra os bytes estimados e respeita o limite definido.
@@ -95,8 +101,8 @@ com tolerância numérica. Os dados de origem são `FLOAT64`, então a última c
   [[033-filtro-particao-relatorio-mensal]].
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |

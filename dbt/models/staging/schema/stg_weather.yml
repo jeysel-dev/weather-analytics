@@ -5,14 +5,14 @@ models:
   # ── stg_weather__daily ─────────────────────────────────────────────────────
   - name: stg_weather__daily
     description: >
-      View de limpeza sobre `raw.open_meteo_daily`. Calcula `temp_avg_c`
+      View de limpeza sobre `weather_raw.open_meteo_daily`. Calcula `temp_avg_c`
       como média simples de máxima e mínima. Demais colunas tipadas e
       renomeadas para o padrão do projeto.
       Deduplicada por (location_id, date) mantendo a extração mais recente.
     tags: ["staging", "daily"]
     meta:
       layer: staging
-      upstream: raw.open_meteo_daily
+      upstream: weather_raw.open_meteo_daily
 
     columns:
       - name: location_id
@@ -56,7 +56,7 @@ models:
         description: "Horário do pôr do sol."
 
       - name: _extracted_at
-        description: "Timestamp de extração pelo collector."
+        description: "Timestamp de extração, gravado pela ingestão (`ingest/`)."
         tests: [not_null]
 
       - name: _loaded_at
@@ -66,14 +66,14 @@ models:
   # ── stg_weather__hourly ────────────────────────────────────────────────────
   - name: stg_weather__hourly
     description: >
-      View de limpeza sobre `raw.open_meteo_hourly`. Renomeia colunas para
+      View de limpeza sobre `weather_raw.open_meteo_hourly`. Renomeia colunas para
       nomenclatura padrão do projeto, casteia tipos e remove registros nulos
       em campos obrigatórios.
       Deduplicada por (location_id, timestamp) mantendo a extração mais recente.
     tags: ["staging", "hourly"]
     meta:
       layer: staging
-      upstream: raw.open_meteo_hourly
+      upstream: weather_raw.open_meteo_hourly
 
     columns:
       - name: location_id
@@ -137,7 +137,7 @@ models:
           Ver macro `wmo_code_to_label()` para decodificação.
 
       - name: _extracted_at
-        description: "Timestamp de extração pelo collector."
+        description: "Timestamp de extração, gravado pela ingestão (`ingest/`)."
         tests: [not_null]
 
       - name: _loaded_at

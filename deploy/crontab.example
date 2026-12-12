@@ -8,6 +8,6 @@
 #   09:00 UTC = 06:00 BRT  → coleta matinal diária
 #
 # O pipeline coleta os últimos 2 dias da Open-Meteo (--days 2), grava no
-# BigQuery e executa dbt seed + dbt run + dbt test.
+# BigQuery e executa dbt source freshness + dbt build (seed, run e test).
 
 0 9 * * * cd /caminho/para/weather-analytics && docker compose -f docker-compose.pipeline.yml run --rm weather-pipeline >> /caminho/para/logs/cron.log 2>&1

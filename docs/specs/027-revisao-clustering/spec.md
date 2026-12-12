@@ -6,7 +6,7 @@
 ## Status
 [x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Nada implementado.
 
 ## Resumo
 Decidir, com medição, como alinhar o clustering por `location_id` às consultas que filtram por
@@ -36,10 +36,9 @@ Uma partição mensal de `daily_facts` tem cerca de 295 × 30 = 8.850 linhas, e 
 `hourly_facts` tem 295 × 24 = 7.080. São partições de poucos MB. Além disso, o BigQuery cobra no
 mínimo 10 MB por tabela consultada, então reduzir abaixo disso não muda a conta. A VERIFICAR.
 
-**[V] Achado relacionado:** `api/internal/handlers/relatorio_mensal.go` filtra por `year_month`, e não por `date`.
-Filtro na coluna de partição é o que permite descartar partições, então essa consulta tende a ler
-todas. A correção está na [[033-filtro-particao-relatorio-mensal]] e pode render mais do que mexer
-no clustering.
+**[V] Achado relacionado, já corrigido:** `api/internal/handlers/relatorio_mensal.go` filtrava só por
+`year_month`. Desde a [[033-filtro-particao-relatorio-mensal]] (`caddb6f`), filtra também por `date`,
+a coluna de partição. A medição desta spec deve usar a consulta atual.
 
 ## Requirements (EARS)
 
@@ -66,7 +65,7 @@ no clustering.
 | **B.** Cluster passa a começar por `city_name` | Consultas não mudam | Cópia e troca em tabelas com histórico; altera o dbt |
 | **C.** Manter como está | Sem risco | Cluster e consultas seguem desalinhados |
 
-**Recomendação do rascunho:** concluir a spec 033, medir, e só então escolher entre A e C. B tem o
+**Recomendação do rascunho:** medir, com a spec 033 já aplicada, e só então escolher entre A e C. B tem o
 maior risco e atende às mesmas consultas que A.
 
 **Se for A:** estender o cache de municípios de `api/internal/handlers/ref.go` (`Service`) para guardar `city_name` e `location_id`.
@@ -111,8 +110,8 @@ configuração de partição ou cluster difere da tabela existente. Testar em da
 - Medir tem custo; limitar com `MaxBytesBilled`.
 
 ## Dependências
-- **Bloqueada por:** [[026-testes-dados-endpoints]] e [[033-filtro-particao-relatorio-mensal]],
-  para medir já com o filtro correto.
+- **Bloqueada por:** [[026-testes-dados-endpoints]], na parte que falta (comparação contra o
+  BigQuery). A [[033-filtro-particao-relatorio-mensal]] já foi implementada.
 - Coordenar com [[030-avaliacao-particao-mensal-hourly]]: se ambas mudarem `hourly_facts`, fazer
   uma única cópia e troca.
 

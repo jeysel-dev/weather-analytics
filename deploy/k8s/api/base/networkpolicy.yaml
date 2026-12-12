@@ -1,8 +1,7 @@
-# Egress restrito — igual à weather-analytics-egress-restrict da stack
-# Streamlit (spec 088), só muda o podSelector. DNS (kube-system) + HTTPS 443
+# Egress restrito (spec 088 do repo infra): DNS (kube-system) + HTTPS 443
 # (bigquery.googleapis.com / oauth2.googleapis.com via service account).
-# Porta 443 sem ipBlock: mesmo risco aceito conscientemente já documentado
-# para a stack Streamlit (CNI do k3s não suporta política por FQDN).
+# Porta 443 sem ipBlock: risco aceito conscientemente
+# (a CNI do k3s não suporta política por FQDN).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

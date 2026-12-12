@@ -61,7 +61,7 @@ seeds:
           Macrorregião de Santa Catarina — as 8 macrorregiões da divisão
           socioassistencial do Estado (SAS/SC), que coincidem com o vocabulário
           regional consagrado (FECAM / associações de municípios). NÃO é a
-          mesorregião do IBGE (o nome da coluna é histórico; ver CLAUDE.md).
+          mesorregião do IBGE (o nome da coluna é histórico; ver dbt/README.md).
           Crosswalk: sas.sc.gov.br — "Lista de Municípios por Macrorregião".
         tests:
           - not_null

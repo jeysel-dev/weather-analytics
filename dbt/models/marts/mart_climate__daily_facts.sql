@@ -18,7 +18,7 @@
 }}
 
 -- INCREMENTAL POR NECESSIDADE, NÃO SÓ POR CUSTO: weather_raw guarda só uma
--- janela recente (ver ingest.py), então um full rebuild ('table') aqui
+-- janela recente (ver ingest/), então um full rebuild ('table') aqui
 -- reconstruiria a tabela inteira a partir de uns poucos dias de raw,
 -- destruindo o histórico acumulado. Já aconteceu uma vez em produção e foi
 -- restaurado via BigQuery time travel — não reverter para 'table' sem

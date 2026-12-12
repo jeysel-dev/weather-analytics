@@ -1,3 +1,5 @@
+# LEGADO: não é usado pelo pipeline nem pelo CI. O perfil e a imagem em uso são
+# pipeline/dbt_profiles.yml.example e pipeline/Dockerfile (ver dbt/README.md).
 # profiles.yml
 # Salve em: ~/.dbt/profiles.yml
 # NUNCA commite este arquivo.

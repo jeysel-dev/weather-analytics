@@ -40,13 +40,13 @@ flowchart LR
 | **Warehouse** | Google BigQuery | Datasets `weather_raw`, `staging`, `intermediate`, `marts` e `seeds` (`southamerica-east1`) |
 | **Transformação & Qualidade** | dbt (`dbt-bigquery`) | Modelagem em camadas, testes genéricos/singulares, `source freshness` e execução via `dbt build` |
 | **Serving & Frontend** | Go 1.26 (`chi/v5` + `Huma v2` + `html/template` + `embed.FS`) + Vite/TypeScript + ECharts | 10 páginas analíticas, OpenAPI 3.1 (`/openapi.json`, `/docs`), `/health` + `/ready` (BigQuery `SELECT 1` com coalescing) e 13 domínios `/api/v1/*` com queries parametrizadas (`GROUPING SETS`, poda de partição `date`, `MaxBytesBilled`) e cache TTL thread-safe; imagem `distroless` de **45,1 MB** (~8 MiB RAM em produção) |
-| **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only` e publicação de imagens Docker |
+| **CI/CD** | GitHub Actions + GHCR | Testes automatizados (`go test -v -race ./...`), `dbt parse`, smoke test de container `--read-only`, publicação de imagens Docker e Dependabot semanal (Go, npm e actions) |
 
 ---
 
 ## Modelagem dbt & Qualidade de Dados
 
-O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging → intermediate → marts`:
+O núcleo do projeto vive em [`dbt/`](dbt/), seguindo a convenção `staging → intermediate → marts`. Comandos, linhagem e limiares de alerta estão em [`dbt/README.md`](dbt/README.md):
 
 | Modelo | Camada | Materialização | Granularidade | Otimização BigQuery |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ weather-analytics/
 ├── web/            # Frontend TypeScript + Vite + ECharts (build em api/internal/web/static)
 ├── deploy/         # Templates de crontab, manifests k8s e runbooks de manutenção
 ├── docs/           # ADRs (docs/adr/), arquitetura (docs/steering/) e histórico de specs
-└── .github/        # Workflows CI/CD (testes Go -race, dbt parse, build/push no GHCR)
+└── .github/        # Workflows CI/CD (testes Go -race, dbt parse, build/push no GHCR) e Dependabot
 ```
 
 ---

@@ -36,8 +36,7 @@ spec:
             - name: TMPDIR
               value: /tmp
           envFrom:
-            # BIGQUERY_DATASET / BIGQUERY_SEEDS_DATASET / BIGQUERY_LOCATION —
-            # compartilhados com a stack Streamlit, mesmos valores.
+            # BIGQUERY_DATASET / BIGQUERY_SEEDS_DATASET / BIGQUERY_LOCATION.
             - configMapRef:
                 name: weather-analytics-config
             # GCP_PROJECT_ID (aplicado só via infra, repo privado).

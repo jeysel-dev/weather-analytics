@@ -21,7 +21,7 @@ todos **só tabela** (spec 021), cada um com um endpoint `/dados` próprio:
 
 ## Contexto
 - Infra já pronta: `Page(menu_group="Relatórios")` + `_build_menu` em
-  [api/app/main.py](../../../api/app/main.py) monta o `MenuGroup`; o
+  api/app/main.py monta o `MenuGroup`; o
   template e o `nav.ts` já renderizam o submenu (spec 017, "Fora do
   escopo" era justamente *adicionar* relatórios).
 - Padrão de tabela: `.data-table` + `web/src/table.ts::renderTable`

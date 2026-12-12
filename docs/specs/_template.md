@@ -31,7 +31,7 @@ Uma linha descrevendo o que esta spec cobre.
 | | | |
 
 ### Componentes afetados
-- `app/arquivo.py` — descrição do impacto
+- `caminho/arquivo.ext` — descrição do impacto
 
 ## Casos de borda
 - [caso] → [comportamento esperado]

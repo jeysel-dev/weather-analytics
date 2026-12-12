@@ -1,179 +1,159 @@
-# dbt — Transformações e Data Warehouse
+# dbt — Transformações no BigQuery
 
-Projeto dbt para transformação dos dados coletados da Open-Meteo API.
-Conecta no PostgreSQL (dev) e no BigQuery (prod) via profiles configurados localmente.
+Projeto dbt que transforma os dados brutos da Open-Meteo, gravados em `weather_raw` pelo
+[`ingest/`](../ingest/), nas tabelas analíticas lidas pela Serving API. O único warehouse é o
+**BigQuery**.
 
-> **Os containers dbt fazem parte do agrupador `weather-analytics`.**
-> Todos os comandos são executados a partir da pasta `postgresql/`.
+- **Versões:** `dbt-core` 1.12.8 e `dbt-bigquery` 1.9.1. O adaptador é fixado em
+  [`pipeline/requirements.txt`](../pipeline/requirements.txt).
+- **Execução:** na imagem do pipeline ([`pipeline/Dockerfile`](../pipeline/Dockerfile)), uma vez
+  por dia, por [`pipeline/run_pipeline.sh`](../pipeline/run_pipeline.sh).
+- **Perfil:** [`pipeline/dbt_profiles.yml.example`](../pipeline/dbt_profiles.yml.example), copiado
+  para dentro da imagem; os valores vêm de variáveis de ambiente.
+
+> **Nunca use `--full-refresh` em `mart_climate__daily_facts` ou `mart_climate__hourly_facts`.**
+> As duas são incrementais e acumulam o histórico. Uma reconstrução completa já apagou dados em
+> produção, recuperados por time travel. A origem horária expira em 450 dias.
 
 ## Estrutura
 
-```
+```text
 dbt/
-├── dbt_project.yml             # Configuração central + variáveis + testes
-├── packages.yml                # dbt_utils, dbt_expectations, audit_helper
-├── profiles.yml.example        # Template para ~/.dbt/profiles.yml
+├── dbt_project.yml        # Configuração, vars (limiares de alerta) e schemas por camada
+├── packages.yml           # dbt_utils, dbt_date, dbt_expectations, audit_helper
+├── package-lock.yml       # Versões resolvidas dos pacotes
 ├── models/
-│   ├── staging/
-│   │   ├── sources.yml         # Fontes + freshness + testes de source
-│   │   ├── schema.yml          # Documentação e testes dos modelos staging
-│   │   ├── stg_weather__hourly.sql
-│   │   └── stg_weather__daily.sql
-│   ├── intermediate/
-│   │   └── int_weather__daily_enriched.sql  # join daily + seed locations (enriquece com mesoregion)
-│   └── marts/
-│       ├── schema.yml          # Documentação e testes dos marts
-│       ├── mart_climate__daily_facts.sql    # 1 linha por município × dia (últimos 12 meses)
-│       ├── mart_climate__hourly_facts.sql   # 1 linha por município × hora (últimos 30 dias)
-│       └── mart_climate__alerts.sql         # 1 linha por evento extremo (histórico completo)
-├── tests/                      # Testes personalizados (singular tests)
-│   ├── test_temp_min_less_than_max.sql
-│   ├── test_no_date_gaps_per_location.sql
-│   ├── test_unique_daily_facts_pk.sql
-│   ├── test_alerts_have_valid_location.sql
-│   └── test_raw_data_freshness.sql
-├── macros/
-│   └── weather_utils.sql       # wmo_code_to_label, beaufort, celsius_to_f
-└── seeds/
-    └── locations.csv           # 295 municípios de Santa Catarina monitorados
+│   ├── staging/           # sources.yml, stg_weather__daily, stg_weather__hourly, schema/
+│   ├── intermediate/      # int_weather__daily_enriched, schema/
+│   └── marts/             # 5 marts mart_climate__*, dim_datas, schema/
+├── seeds/                 # locations.csv (295 municípios de SC) e schema/
+├── macros/                # generate_schema_name, wmo_code_to_label e outras
+└── tests/                 # 5 testes singulares
 ```
 
-## Setup inicial
+## Executar localmente
 
-```powershell
-# 1. Configure o profiles.yml (Windows PowerShell)
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.dbt"
-Copy-Item "C:\Dev\Analytics-Engineer\Weather-Analytics\dbt\profiles.yml.example" `
-          "$env:USERPROFILE\.dbt\profiles.yml"
-```
+Pré-requisito: `secrets/` e `.env.prod` configurados conforme o passo 1 do
+[README principal](../README.md#como-executar-localmente-docker-first). Todos os comandos rodam na
+raiz do repositório.
 
-> O build e a subida dos containers é feita a partir da pasta `postgresql/`.
-> Ver `postgresql/README.md`.
-
-## Executando o pipeline
-
-Todos os comandos abaixo devem ser executados dentro da pasta `postgresql/`:
+> Os comandos `build`, `run`, `seed` e `test` **gravam no projeto GCP definido em `.env.prod`**. Os
+> testes também gravam, porque `store_failures` está ativo.
 
 ```bash
-cd C:\Dev\Analytics-Engineer\Weather-Analytics\postgresql
+# A imagem contém uma cópia de dbt/: refaça o build depois de alterar modelos
+docker build -t ghcr.io/jeysel-dev/weather-pipeline:latest -f pipeline/Dockerfile .
 
-# Validar conexao com o banco
-docker compose run --rm dbt-debug
+# Atalho para executar o dbt no container
+dbtw() {
+  docker compose -f docker-compose.pipeline.yml run --rm \
+    -e DBT_PROJECT_DIR=/app/dbt -e DBT_PROFILES_DIR=/app/pipeline \
+    weather-pipeline dbt "$@"
+}
 
-# Carregar seeds (locations.csv)
-docker compose run --rm dbt-seed
-
-# Pipeline completo (run + test)
-docker compose run --rm dbt-build
-
-# So os modelos
-docker compose run --rm dbt-run
-
-# So os testes
-docker compose run --rm dbt-test
-
-# Camada por camada
-docker compose run --rm dbt-run-staging
-docker compose run --rm dbt-run-marts
+dbtw parse                                  # valida refs, Jinja e YAML, sem acessar o BigQuery
+dbtw debug                                  # testa credenciais e conexão
+dbtw source freshness                       # verifica o SLA das origens
+dbtw build                                  # seed + run + test, em ordem de DAG
+dbtw build --select mart_climate__alerts    # um único modelo e seus testes
+dbtw test --select staging                  # testes de uma camada
 ```
 
-## Executar em producao (BigQuery)
+Para abrir a documentação do dbt em <http://localhost:8080>:
 
 ```bash
-cd C:\Dev\Analytics-Engineer\Weather-Analytics\postgresql
-
-DBT_TARGET=prod docker compose run --rm dbt-build
+docker compose -f docker-compose.pipeline.yml run --rm -p 8080:8080 \
+  -e DBT_PROJECT_DIR=/app/dbt -e DBT_PROFILES_DIR=/app/pipeline \
+  weather-pipeline sh -c "dbt docs generate && dbt docs serve --host 0.0.0.0 --port 8080 --no-browser"
 ```
 
-PowerShell:
-
-```powershell
-$env:DBT_TARGET="prod"; docker compose run --rm dbt-seed
-$env:DBT_TARGET="prod"; docker compose run --rm dbt-build
-```
-
-## Documentacao (http://localhost:8080)
-
-```bash
-cd C:\Dev\Analytics-Engineer\Weather-Analytics\postgresql
-
-# Gera a documentacao
-docker compose run --rm dbt-docs-generate
-
-# Serve a documentacao (mante rodando -- acesse http://localhost:8080)
-docker compose run --rm --service-ports dbt-docs
-```
+O CI roda `dbt parse` em cada pull request que altera `dbt/`, sem credenciais
+([`build-and-push.yml`](../.github/workflows/build-and-push.yml)).
 
 ## Modelos
 
-### Staging
+| Modelo | Camada | Lê de | Materialização | Granularidade |
+|---|---|---|---|---|
+| `stg_weather__daily` | staging | `weather_raw.open_meteo_daily` | `view` | município × dia |
+| `stg_weather__hourly` | staging | `weather_raw.open_meteo_hourly` | `view` | município × hora |
+| `int_weather__daily_enriched` | intermediate | `stg_weather__daily`, `locations` | `view` | município × dia |
+| `mart_climate__daily_facts` | marts | `int_weather__daily_enriched` | `incremental` (`merge`) | município × dia |
+| `mart_climate__hourly_facts` | marts | `stg_weather__hourly`, `locations` | `incremental` (`merge`) | município × hora |
+| `mart_climate__alerts` | marts | `mart_climate__daily_facts` | `table` | município × dia × tipo de alerta |
+| `mart_climate__mesoregion_daily` | marts | `mart_climate__daily_facts` | `table` | macrorregião × dia |
+| `mart_climate__seasonal` | marts | `mart_climate__daily_facts`, `dim_datas` | `table` | estação do ano (até 4 linhas) |
+| `dim_datas` | marts | pacote `dbt_date` | `table` | dia (2024-01-01 a 2030-12-31) |
 
-| Modelo | Source | O que faz |
-|--------|--------|-----------|
-| `stg_weather__daily` | `raw.open_meteo_daily` | Renomeia colunas, tipagem, filtragem básica |
-| `stg_weather__hourly` | `raw.open_meteo_hourly` | Renomeia colunas, tipagem, código WMO traduzido |
+Partições, clusters e otimizações estão no
+[README principal](../README.md#modelagem-dbt--qualidade-de-dados).
 
-### Intermediate
+### Janela das cargas incrementais
 
-| Modelo | Inputs | O que faz |
-|--------|--------|-----------|
-| `int_weather__daily_enriched` | `stg_weather__daily` + `seeds.locations` | Join que acrescenta city_name, state_name, region, **mesoregion**, latitude, longitude, altitude ao dado diário |
+| Mart | Reprocessa a cada carga | Limite do `merge` no destino |
+|---|---|---|
+| `mart_climate__daily_facts` | 35 dias antes da última data | 90 dias |
+| `mart_climate__hourly_facts` | 4 dias antes da última observação | 30 dias |
 
-### Marts
+Mudanças em `seeds/locations.csv` **não** corrigem o histórico fora dessa janela. Para a coluna
+`mesoregion`, siga [`deploy/reconcile_mesoregion.sql`](../deploy/reconcile_mesoregion.sql).
 
-| Modelo | Granularidade | Materialização | Período |
-|--------|---------------|----------------|---------|
-| `mart_climate__daily_facts` | Município × dia | Table (particionada por date) | Últimos 12 meses |
-| `mart_climate__hourly_facts` | Município × hora | Table (particionada por date) | Últimos 30 dias |
-| `mart_climate__alerts` | Evento extremo | Table | Histórico completo |
+### Colunas-chave
 
-### Colunas-chave compartilhadas
+| Coluna | Descrição |
+|---|---|
+| `location_id` | Identificador do município, em ASCII minúsculo (ex.: `florianopolis`) |
+| `city_name` | Nome oficial do município |
+| `mesoregion` | Uma das 8 macrorregiões de SC (SAS/FECAM). O nome é histórico: não é a mesorregião do IBGE |
+| `region` | Região do Brasil (sempre `Sul`) |
+| `year_month` | Mês no formato `YYYY-MM` |
+| `surrogate_key` | Hash da granularidade, usado como chave do `merge` nas tabelas fato |
 
-| Coluna | Tipo | Descrição |
-|--------|------|-----------|
-| `location_id` | string | Slug do município (ex: `florianopolis`) |
-| `city_name` | string | Nome completo |
-| `mesoregion` | string | Macrorregião de SC — 8 macrorregiões socioassistenciais / FECAM (ex: `Meio Oeste`, `Grande Oeste`). Nome da coluna é histórico; não é a mesorregião do IBGE. |
-| `region` | string | Macrorregião brasileira (sempre `Sul` para SC) |
-| `year_month` | string | Formato `YYYY-MM` (pré-computado para filtros no Evidence) |
+### Limiares de alerta
 
-## Testes implementados
+Definidos em `vars`, no [`dbt_project.yml`](dbt_project.yml). A severidade é calculada em
+[`mart_climate__alerts.sql`](models/marts/mart_climate__alerts.sql).
 
-### Testes default (schema.yml)
+| `alert_type` | Condição |
+|---|---|
+| `extreme_heat` | máxima acima de 40 °C |
+| `frost` | mínima abaixo de 0 °C |
+| `heavy_rain` | chuva acima de 80 mm no dia |
+| `high_winds` | vento acima de 90 km/h |
+| `extreme_uv` | índice UV a partir de 11 |
+| `heat_anomaly` | mais de 5 °C acima da média de 30 dias |
+| `cold_anomaly` | mais de 5 °C abaixo da média de 30 dias |
+| `precip_anomaly` | mais de 40 mm acima da média de 30 dias |
 
-| Modelo | Coluna | Teste |
-|--------|--------|-------|
-| `stg_weather__hourly` | `location_id` | not_null, accepted_values |
-| `stg_weather__hourly` | `temperature_c` | accepted_range (-20..55) |
-| `stg_weather__hourly` | `relative_humidity_pct` | accepted_range (0..100) |
-| `mart_climate__daily_facts` | `temp_max_c` | not_null, accepted_range |
-| `mart_climate__daily_facts` | `precipitation_class` | accepted_values |
-| `mart_climate__daily_facts` | `uv_risk_level` | accepted_values |
-| `mart_climate__alerts` | `alert_type` | not_null, accepted_values |
-| `mart_climate__alerts` | `severity` | accepted_values |
+## Testes
 
-### Testes personalizados (tests/)
+- **Genéricos**, nos arquivos `schema/*.yml` e em `sources.yml`: chaves únicas e não nulas, valores
+  aceitos em classes e tipos, e faixas físicas para temperatura, umidade, chuva, UV e horas de luz.
+- **Singulares**, em `tests/`:
 
 | Arquivo | O que verifica |
-|---------|---------------|
-| `test_temp_min_less_than_max` | temp_min nunca maior que temp_max |
-| `test_no_date_gaps_per_location` | sem dias faltando (ultimos 30 dias) |
-| `test_unique_daily_facts_pk` | unicidade de location_id + date |
-| `test_alerts_have_valid_location` | alertas com cidade existente no seed |
-| `test_raw_data_freshness` | todos os locais com dados < 25h |
+|---|---|
+| `test_temp_min_less_than_max` | mínima nunca maior que a máxima |
+| `test_no_date_gaps_per_location` | nenhum dia faltando nos últimos 30 dias |
+| `test_unique_daily_facts_pk` | unicidade de `location_id` + `date` |
+| `test_alerts_have_valid_location` | todo alerta tem município no seed |
+| `test_raw_data_freshness` | todos os municípios com carga nas últimas 25 horas |
 
-## Lineage
+As linhas reprovadas ficam no dataset `dbt_test_failures` (`store_failures`).
 
-```
-raw.open_meteo_daily  ──► stg_weather__daily ──► int_weather__daily_enriched
-                                                           │
-seeds.locations ───────────────────────────────────────────┤
-                                                           │
-                                              ┌────────────┴────────────┐
-                                              │                         │
-                                    mart_climate__daily_facts   mart_climate__alerts
-                                    (295 mun × 12 meses)        (eventos extremos)
+## Linhagem
 
-raw.open_meteo_hourly ──► stg_weather__hourly ──► mart_climate__hourly_facts
-                                                   (295 mun × últimos 30 dias)
+```text
+weather_raw.open_meteo_daily ──► stg_weather__daily ──► int_weather__daily_enriched
+                                                                    │
+seeds.locations ─────────────────────────────────────────────►──────┤
+                                                                    ▼
+                                                        mart_climate__daily_facts
+                                                                    │
+                          ┌─────────────────────────────────────────┼──────────────────────┐
+                          ▼                                         ▼                      ▼
+                mart_climate__alerts            mart_climate__mesoregion_daily   mart_climate__seasonal
+                                                                                           ▲
+dbt_date ──► dim_datas ────────────────────────────────────────────────────────────────────┘
+
+weather_raw.open_meteo_hourly ──► stg_weather__hourly ──► mart_climate__hourly_facts ◄── seeds.locations
 ```

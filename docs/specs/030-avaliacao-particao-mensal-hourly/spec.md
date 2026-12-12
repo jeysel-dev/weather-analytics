@@ -6,7 +6,7 @@
 ## Status
 [x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Spec **de avaliação**: o resultado é uma
+Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Spec **de avaliação**: o resultado é uma
 decisão registrada, não uma mudança em produção.
 
 ## Resumo
@@ -92,7 +92,8 @@ manter, porque a troca tem risco sobre o histórico.
 - Pouco uso real pode não permitir uma ponderação confiável; registrar a suposição usada.
 
 ## Dependências
-- **Bloqueada por:** [[026-testes-dados-endpoints]].
+- **Bloqueada por:** [[026-testes-dados-endpoints]], na parte que falta (comparação contra o
+  BigQuery).
 - Fazer depois da decisão da [[027-revisao-clustering]], para medir com as consultas finais.
 
 ## Decisões e pendências

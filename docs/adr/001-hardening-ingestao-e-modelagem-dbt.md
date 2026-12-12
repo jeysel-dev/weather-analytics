@@ -2,7 +2,8 @@
 
 **Status:** Implementado  
 **Data:** 2026-12-05  
-**Escopo:** `pipeline/`, `dbt/`, `.github/workflows/build-and-push.yml`
+**Escopo:** `pipeline/`, `dbt/`, `.github/workflows/build-and-push.yml`  
+**Atualização:** a ingestão em Python (`pipeline/ingest.py`) foi substituída por `ingest/`, em Go, na [ADR-003](003-migracao-ingestao-e-api-para-go.md). As decisões abaixo continuam valendo.
 
 ---
 

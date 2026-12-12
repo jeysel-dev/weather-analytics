@@ -16,8 +16,7 @@ target-path:  "target"
 clean-targets: ["target", "dbt_packages"]
 
 # ── Packages ──────────────────────────────────────────────────────────────────
-# Instale com: docker compose run --rm dbt-run deps
-# (ou crie packages.yml — ver abaixo)
+# Declarados em packages.yml e instalados no build de pipeline/Dockerfile.
 
 # ── Variáveis globais ─────────────────────────────────────────────────────────
 vars:

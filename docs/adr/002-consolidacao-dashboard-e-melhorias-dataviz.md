@@ -2,7 +2,8 @@
 
 **Status:** Implementado  
 **Data:** 2026-12-05  
-**Escopo:** `api/`, `web/`, `.gitattributes`, `README.md`
+**Escopo:** `api/`, `web/`, `.gitattributes`, `README.md`  
+**Atualização:** a API foi migrada para Go na [ADR-003](003-migracao-ingestao-e-api-para-go.md). Os caminhos `api/app/...` citados abaixo equivalem hoje a `api/internal/...`.
 
 ---
 

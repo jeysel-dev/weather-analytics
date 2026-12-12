@@ -1,13 +1,13 @@
 version: 2
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Sources — tabelas raw populadas por pipeline/ingest.py (Open-Meteo → BigQuery)
+# Sources — tabelas raw populadas por ingest/ (Go, Open-Meteo → BigQuery)
 # ─────────────────────────────────────────────────────────────────────────────
 
 sources:
   - name: open_meteo
     description: >
-      Dados brutos coletados da API Open-Meteo por `pipeline/ingest.py` e
+      Dados brutos coletados da API Open-Meteo por `ingest/` (Go) e
       gravados diretamente no BigQuery (dataset `weather_raw`).
       Não modifique estas tabelas manualmente.
     database: "{{ env_var('DBT_SOURCE_DATABASE', 'weather_staging') }}"
@@ -27,7 +27,8 @@ sources:
         identifier: open_meteo_hourly
         description: >
           Medições horárias de 9 variáveis climáticas para os 295 municípios
-          de Santa Catarina. Populado pelo dag_weather_collection 4x ao dia.
+          de Santa Catarina. Carregado 1x ao dia pelo `weather-ingest`;
+          partições expiram em 450 dias.
         tags: ["hourly"]
 
         columns:
@@ -71,7 +72,7 @@ sources:
                   max_value: 300
 
           - name: _extracted_at
-            description: "Timestamp de extração pelo collector."
+            description: "Timestamp de extração, gravado pela ingestão (`ingest/`)."
             tests:
               - not_null
 
@@ -123,6 +124,6 @@ sources:
                   max_value: 20
 
           - name: _extracted_at
-            description: "Timestamp de extração pelo collector."
+            description: "Timestamp de extração, gravado pela ingestão (`ingest/`)."
             tests:
               - not_null

@@ -6,6 +6,9 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
+Migração feita em Go 1.24 (`a66e37c`) e atualizada para Go 1.26 em `caddb6f`. O texto abaixo
+preserva as versões da época.
+
 ## Resumo
 Reescreve a camada de serving/SSR (`api/`, anteriormente em FastAPI/Python) para Go 1.24 usando `chi/v5`, `Huma v2` (`humachi`), `cloud.google.com/go/bigquery` e `html/template` com `embed.FS`, empacotada em imagem `gcr.io/distroless/static-debian12` mantendo 100% de compatibilidade de contrato com o frontend Vite (`web/`).
 

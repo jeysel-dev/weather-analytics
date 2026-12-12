@@ -1,5 +1,8 @@
 # Epic: Weather Analytics Platform
 
+> **Documento arquivado.** Descreve o planejamento original, com PostgreSQL, Airbyte e Airflow, e
+> não a arquitetura atual. Ver [`docs/steering/weather-analytics.md`](../steering/weather-analytics.md).
+
 ## 🎯 Objetivo Estratégico
 
 Criar um pipeline de analytics end-to-end para monitoramento climático em tempo real de localidades brasileiras, permitindo análise histórica, identificação de padrões e detecção de anomalias para tomada de decisão baseada em dados.
@@ -144,7 +147,7 @@ Publicar dashboard Streamlit no AWS Lightsail com Nginx + systemd, servindo 6 p�
 ## 🔗 Referências
 
 **Código fonte:** https://github.com/jeysel/Analytics-Engineer/tree/main/Weather-Analytics  
-**Documentação dbt:** [schema.yml](../dbt/models/schema.yml)
+**Documentação dbt:** `dbt/models/schema.yml`
 
 ---
 

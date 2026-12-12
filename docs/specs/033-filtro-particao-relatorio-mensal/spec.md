@@ -6,7 +6,8 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Implementada em 2026-12-12 (`caddb6f`), em produção. Os bytes antes e depois e a comparação da spec 026
+não têm registro neste repositório.
 
 ## Resumo
 Fazer `/relatorio-mensal/dados` filtrar também pela coluna de partição, para ler só os meses
@@ -14,6 +15,7 @@ pedidos.
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** `mart_climate__daily_facts` é particionada por mês na coluna `date`.
 - **[V]** `api/internal/handlers/relatorio_mensal.go` filtra por `city_name` e `year_month`. Esta
@@ -59,8 +61,8 @@ vazia. Com a conversão em data, isso viraria erro 500 sem o REQ-3.
 
 ## Critérios de aceite
 - [ ] Comparação da spec 026 sem diferenças para um mês, um ano e a virada de ano.
-- [ ] As três consultas recebem os limites de `date` como parâmetros.
-- [ ] `2025-13` e `2025-00` devolvem 422.
+- [x] As três consultas recebem os limites de `date` como parâmetros.
+- [x] `2025-13` e `2025-00` devolvem 422.
 - [ ] Bytes processados e faturados registrados aqui, antes e depois, com cache desligado.
 
 ## Casos de borda
@@ -79,14 +81,14 @@ vazia. Com a conversão em data, isso viraria erro 500 sem o REQ-3.
   mensal, fazer depois desta.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Entregar esta correção antes da avaliação de clustering? | Sim: é pequena e reversível | Ordem do trabalho | Aberta |
-| D2 | Mês inexistente passa a responder 422? | Sim | REQ-3 | Aberta |
+| D1 | Entregar esta correção antes da avaliação de clustering? | Sim: é pequena e reversível | Ordem do trabalho | **Implementada como recomendado** (2026-12-12) |
+| D2 | Mês inexistente passa a responder 422? | Sim | REQ-3 | **Implementada como recomendado** (2026-12-12) |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |

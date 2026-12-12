@@ -6,7 +6,8 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Implementada em 2026-12-12 (`caddb6f`), em produção. Os bytes faturados, o tempo mediano e a comparação
+da spec 026 não têm registro neste repositório.
 
 ## Resumo
 Trocar as três consultas de `/api/v1/relatorio-cidade/dados` por uma, que devolve dias, subtotais e
@@ -14,6 +15,7 @@ total geral, sem mudar a resposta.
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** O endpoint executa três consultas em sequência, com os mesmos filtros e a mesma tabela:
   linhas diárias, subtotal por cidade e total geral (`api/internal/handlers/relatorio_cidade.go`).
@@ -85,8 +87,8 @@ atual mostraria duas linhas e a nova mostraria uma.
 ## Critérios de aceite
 - [ ] Comparação da spec 026 sem diferenças em: uma cidade e um dia; uma cidade e um ano; várias
   cidades; período sem dados; período com valores nulos.
-- [ ] Teste confirma exatamente uma chamada de consulta ao mart por requisição.
-- [ ] Teste confirma que as linhas diárias não são arredondadas.
+- [x] Teste confirma exatamente uma chamada de consulta ao mart por requisição.
+- [x] Teste confirma que as linhas diárias não são arredondadas.
 - [ ] Bytes faturados e tempo mediano registrados antes e depois, sem cache.
 
 ## Casos de borda
@@ -107,8 +109,8 @@ atual mostraria duas linhas e a nova mostraria uma.
 - Relacionada: [[033-filtro-particao-relatorio-mensal]], no relatório mensal.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
@@ -119,7 +121,7 @@ resposta e a data.
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
 | V1 | Quanto a consulta única fatura, comparada às três atuais? | Medição com cache desligado | Deploy | Aberta |
-| V2 | O BigQuery aceita a mistura proposta de `GROUPING()`, apelidos e ordenação? | `dry_run`, que valida a sintaxe sem custo | Implementação | Aberta |
+| V2 | O BigQuery aceita a mistura proposta de `GROUPING()`, apelidos e ordenação? | `dry_run`, que valida a sintaxe sem custo | Implementação | **Sim** (2026-12-12): a consulta responde em produção |
 
 ## Fora do escopo
 - `/relatorio-mensal` e `/relatorio-macrorregiao`.

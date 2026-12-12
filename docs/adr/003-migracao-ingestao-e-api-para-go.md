@@ -38,6 +38,8 @@ Medições obtidas localmente com Docker (mesmo contexto de build e mesmo fronte
 | Uso de memória em execução (`docker stats` / `kubectl top pod`) | **86 MiB** em produção (limits K8s: `128Mi/256Mi`) | **11,26 MiB** local / **5–8 MiB** no k3s (limits K8s: `32Mi/64Mi`) | **~10× menor** |
 | Superfície de runtime da API | `python:3.11-slim` + shell + pip + libs C | `gcr.io/distroless/static-debian12` (binário estático único, Go 1.26, 0 alertas Dependabot) | Zero shell / zero interpretador |
 
+Medições feitas na migração (2026-12-12). Após as atualizações de dependências do mesmo dia, a imagem da API passou a **45,1 MB** (−87,0% em relação aos 347 MB).
+
 ---
 
 ## Consequências

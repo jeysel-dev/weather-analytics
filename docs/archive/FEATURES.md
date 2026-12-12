@@ -1,5 +1,8 @@
 # Features: Weather Analytics Platform
 
+> **Documento arquivado.** Descreve o planejamento original, com PostgreSQL, Airbyte e Airflow, e
+> não a arquitetura atual. Ver [`docs/steering/weather-analytics.md`](../steering/weather-analytics.md).
+
 Este documento detalha as features do Epic Weather Analytics Platform, seguindo estrutura:
 - Objetivo
 - User Stories relacionadas

@@ -6,7 +6,8 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Implementada em 2026-12-12 (`caddb6f`), em produção. `/ready` serve só para diagnóstico: as probes do
+Kubernetes continuam em `/health`. Não há registro de um monitor externo que o consulte.
 
 ## Resumo
 Criar `GET /ready`, que testa a conexão com o BigQuery sem custo relevante, e decidir se ele deve
@@ -14,6 +15,7 @@ controlar o tráfego do pod. O `/health` não muda.
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** `/health` responde 200 sem testar o BigQuery. É **decisão documentada**, não
   esquecimento: o CI sobe a imagem sem credencial (`api/internal/web/handler.go` e flag `-healthcheck` em `api/cmd/server/main.go`).
@@ -85,10 +87,10 @@ são até 1.440.
 ## Critérios de aceite
 - [ ] Sem credencial: `/health` devolve 200 e `/ready` devolve 503.
 - [ ] Com BigQuery simulado: sucesso dá 200; erro e demora dão 503 em até 3 s.
-- [ ] 20 chamadas simultâneas geram uma única verificação.
-- [ ] A resposta 503 não contém projeto, e-mail de conta nem caminho de arquivo.
+- [x] 20 chamadas simultâneas geram uma única verificação.
+- [x] A resposta 503 não contém projeto, e-mail de conta nem caminho de arquivo.
 - [ ] Em staging, o job mostra zero bytes processados e faturados.
-- [ ] O smoke test do CI continua passando sem alteração.
+- [x] O smoke test do CI continua passando sem alteração.
 
 ## Casos de borda
 - Credencial trocada com o pod no ar → o cliente fica em cache no processo; pode exigir reinício.
@@ -106,14 +108,14 @@ são até 1.440.
 - Um alerta externo sobre `/ready` é ação do repositório privado de infra.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Confirma `/ready` só para diagnóstico, sem ligá-lo à readiness do Kubernetes? | Sim: uma falha do BigQuery não deve tirar todos os pods do ar | Implementação | Aberta |
-| D2 | `SELECT 1` ou `dry_run` sobre `daily_facts`? | `SELECT 1`, como no design: zero bytes e mais próximo do uso real. `dry_run` só se for preciso confirmar acesso à tabela | Implementação | Aberta |
+| D1 | Confirma `/ready` só para diagnóstico, sem ligá-lo à readiness do Kubernetes? | Sim: uma falha do BigQuery não deve tirar todos os pods do ar | Implementação | **Implementada como recomendado** (2026-12-12) |
+| D2 | `SELECT 1` ou `dry_run` sobre `daily_facts`? | `SELECT 1`, como no design: zero bytes e mais próximo do uso real. `dry_run` só se for preciso confirmar acesso à tabela | Implementação | **`SELECT 1`** (2026-12-12) |
 | D3 | Quem vai consultar `/ready`? | Um monitor externo. Sem ele, adiar a spec | Início | Aberta |
 
 ### Verificações

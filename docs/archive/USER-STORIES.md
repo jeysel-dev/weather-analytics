@@ -1,5 +1,8 @@
 # User Stories: Weather Analytics Platform
 
+> **Documento arquivado.** Descreve o planejamento original, com PostgreSQL, Airbyte e Airflow, e
+> não a arquitetura atual. Ver [`docs/steering/weather-analytics.md`](../steering/weather-analytics.md).
+
 Todas User Stories seguem formato:
 
 **Como** [persona],  

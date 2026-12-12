@@ -6,6 +6,9 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
+Migração feita em Go 1.24 (`a66e37c`) e atualizada para Go 1.26 em `caddb6f`. O texto abaixo
+preserva as versões da época.
+
 ## Resumo
 Reescreve `pipeline/ingest.py` em um binário estático Go 1.24 (`ingest/`) usando `net/http` concorrente com retry exponencial e SDK oficial `cloud.google.com/go/bigquery`, integrado via multi-stage no `pipeline/Dockerfile` e acionado por `pipeline/run_pipeline.sh`, preservando integralmente o núcleo analítico em `dbt-bigquery`.
 

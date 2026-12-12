@@ -10,14 +10,14 @@
 -- coluna DESNORMALIZADA nessas tabelas, copiada de `seeds.locations` via a view
 -- `int_weather__daily_enriched` no momento em que cada linha é mesclada.
 --
--- Consequência: um `dbt seed` + `dbt run` normal só reescreve as linhas da
--- JANELA DE INGESTÃO (2 dias). Todo o histórico anterior mantém o valor antigo
+-- Consequência: um `dbt build` normal só reescreve as linhas da janela
+-- incremental (35 dias em daily_facts, 4 dias em hourly_facts). Todo o histórico anterior mantém o valor antigo
 -- de `mesoregion` gravado. Sem esta reconciliação, uma cidade ficaria com a
 -- macrorregião nova nas linhas recentes e a antiga no histórico ("split-brain")
 -- — pior que o estado consistente-porém-errado de antes.
 --
--- `dbt run --full-refresh` NÃO é opção (regra de ouro do CLAUDE.md: `weather_raw`
--- não retém histórico completo — full rebuild apaga anos de dados).
+-- `dbt run --full-refresh` NÃO é opção (ver dbt/README.md: `weather_raw` pode
+-- não ter o histórico completo — um full rebuild já apagou anos de dados).
 --
 -- Este script faz um UPDATE pontual (DML, casado por `location_id`, só toca a
 -- coluna `mesoregion`, não mexe em row count) que traz TODO o histórico para o
@@ -32,9 +32,8 @@
 --
 -- PRÉ-REQUISITO
 -- ------------
--- IMPORTANTE: `docker-compose.pipeline.yml` NA RAIZ DESTE REPO ESTÁ MORTO —
--- não é mais o que roda em produção (spec 041 do repo infra, já aplicada: o
--- checkout de código desta aplicação não existe mais no servidor). O compose
+-- IMPORTANTE: `docker-compose.pipeline.yml` na raiz deste repo é só para uso
+-- local, não é o que roda em produção (spec 041 do repo infra). O compose
 -- real vive no checkout do repo `infra` no servidor e usa a tag `:latest` (não
 -- pinada) — confirmar antes de assumir.
 --
@@ -43,8 +42,7 @@
 --    `build-and-push.yml`) e já puxada no servidor.
 -- 2. O seed recarregado no BigQuery com os valores novos. Não existe
 --    serviço `dbt` separado no compose (só `weather-pipeline`) — é preciso
---    sobrescrever o CMD e rodar `dbt deps` antes (dbt_packages não persiste
---    entre `run`s).
+--    sobrescrever o CMD. Os pacotes dbt já vêm instalados na imagem.
 --    Execução operacional (acesso ao servidor, diretório de trabalho e comando
 --    exato) documentada no runbook privado do repo `infra`.
 --
@@ -94,12 +92,13 @@ WHERE h.location_id = s.location_id
 -- `mart_climate__alerts` é `materialized='table'` e lê `mesoregion` de
 -- daily_facts. Rebuild é seguro (lê de uma mart, não do raw). Rodar via dbt:
 --
--- Rodar `dbt run --select mart_climate__alerts` pela imagem do pipeline (com
--- `dbt deps` antes — não persiste entre runs). Execução operacional
+-- Rodar `dbt run --select mart_climate__alerts` pela imagem do pipeline.
+-- Faça o mesmo com `mart_climate__mesoregion_daily`, que também é
+-- `materialized='table'` derivada de daily_facts. Execução operacional
 -- documentada no runbook privado do repo `infra`.
 --
--- (ou deixar o próximo run agendado do pipeline reconstruir — alerts é refeita
--- a cada run de qualquer forma.)
+-- (ou deixar o próximo run agendado do pipeline reconstruir — as duas são
+-- refeitas a cada run de qualquer forma.)
 
 
 -- ── 5. Verificação DEPOIS ───────────────────────────────────────────────────
@@ -128,11 +127,11 @@ ORDER BY location_id;
 
 
 -- ── 6. Reiniciar os pods da API (cache em processo) ─────────────────────────
--- `/api/v1/ref/mesorregioes` e `/api/v1/ref/cidades` (api/app/routers/ref.py,
--- cidades.py) são `@lru_cache(maxsize=1)` SEM TTL — um pod que já respondeu
+-- `/api/v1/ref/mesorregioes` e `/api/v1/ref/cidades`
+-- (api/internal/handlers/ref.go) ficam em cache em memória SEM TTL — um pod que já respondeu
 -- essas rotas antes deste runbook rodar fica servindo a lista antiga até
 -- reiniciar (visto em produção 2026-09-03: checar o endpoint antes da
--- reconciliação populou o cache errado, sobrevivendo à reconciliação até o
+-- reconciliação populou o cache errado, sobrevivendo à
 -- reconciliação até o restart). Depois dos passos 2-4, reiniciar os pods
 -- da API nos ambientes ativos (ex.: `kubectl rollout restart deployment/weather-analytics-api`).
 -- Confirmar no endpoint `/api/v1/ref/mesorregioes` que retornam as 8

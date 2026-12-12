@@ -6,7 +6,9 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Implementada em 2026-12-12: mart em `caddb6f`, API em `a7ea052`, ambos em produção. Os três endpoints
+leem o novo mart. Os bytes antes e depois, a comparação da spec 026 e o teste dbt das contagens não
+têm registro neste repositório.
 
 ## Resumo
 Criar um mart com uma linha por mesorregião e dia para os gráficos de tendência e anomalia da
@@ -14,6 +16,7 @@ página Temperatura.
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** `/temperatura/tendencia-mesorregiao` e `/temperatura/anomalia` agrupam
   `mart_climate__daily_facts` por `date` e `mesoregion` a cada chamada
@@ -72,7 +75,7 @@ Publicar o pipeline, executar a carga, conferir a tabela e só então publicar a
 
 ## Critérios de aceite
 - [ ] Comparação da spec 026 sem diferenças para 7, 30 e 90 dias, com e sem mesorregião.
-- [ ] Teste dbt de unicidade em `date` + `mesoregion`.
+- [x] Teste dbt de unicidade em `date` + `mesoregion`.
 - [ ] Teste dbt confere, por data, a soma das contagens com o número de linhas de `daily_facts`
   com valor não nulo.
 - [ ] Bytes processados e faturados registrados, antes e depois.
@@ -93,13 +96,13 @@ Publicar o pipeline, executar a carga, conferir a tabela e só então publicar a
 - Independente de [[027-revisao-clustering]]. Se a tabela base for trocada, executar depois.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Incluir `/precipitacao/heatmap-mesorregiao` agora? | Sim: o mart já terá a métrica | Implementação | Aberta |
+| D1 | Incluir `/precipitacao/heatmap-mesorregiao` agora? | Sim: o mart já terá a métrica | Implementação | **Implementada como recomendado** (2026-12-12) |
 | D2 | Se não houver economia medida, o ganho de organização basta? | Não: sem economia, arquivar com os números | Implementação | Aberta |
 
 ### Verificações

@@ -6,7 +6,7 @@
 ## Status
 [x] draft  [ ] em implementação  [ ] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Rascunho de 2026-12-12 (stack Go 1.26), aguardando revisão humana. Nada implementado.
 
 ## Resumo
 Decidir se as médias por estação da home devem incluir os dados de 2021 a 2023, hoje ignorados, e
@@ -16,12 +16,13 @@ se a tela deve informar o período. Esta spec é uma avaliação e termina numa 
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
 
 - **[V]** `dim_datas` cobre de 2024-01-01 a 2030-12-31 (`dbt/models/marts/dim_datas.sql:17`).
-- **[V]** `/temperatura/sazonal` usa `INNER JOIN` com ela, o que descarta datas anteriores
-  (`api/internal/handlers/temperatura.go`).
+- **[V]** `mart_climate__seasonal` usa `INNER JOIN` com ela, o que descarta datas anteriores
+  (`dbt/models/marts/mart_climate__seasonal.sql`). `/temperatura/sazonal` só lê esse mart.
 - **[V]** A [[002-daylight-hours-threshold]] registra dados de 2021 a 2025 no mart diário.
 - **[V]** A home diz "Médias históricas por estação", sem o período
   (`api/internal/web/templates/home.html:41`).
-- **[V]** Na API, só esse endpoint usa `dim_datas`.
+- **[V]** Nenhum endpoint da API consulta `dim_datas` diretamente. O mart guarda `first_date`,
+  `last_date` e `days_count`, que podem informar o período na home.
 - **[V]** O período 2024–2030 está documentado no README, no steering e no `dim_datas.yml`. Não
   foi encontrado motivo registrado para excluir os anos anteriores.
 
@@ -93,7 +94,7 @@ resposta e a data.
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |
 |---|---|---|---|---|
-| V1 | O histórico de 2021 a 2023 ainda existe, e os anos estão completos? | Data mínima e contagem de dias por ano no mart diário | D1 | Aberta |
+| V1 | O histórico de 2021 a 2023 ainda existe, e os anos estão completos? | Data mínima e contagem de dias por ano no mart diário | D1 | **Parcial** (2026-12-12): `/api/v1/ref/daily-meta` informa 2021-01-01 como primeira data. Falta a contagem de dias por ano |
 | V2 | Quanto mudam as médias? | Comparação do REQ-2 | D1 | Aberta |
 | V3 | Alguma ferramenta externa lê `dim_datas`? Um comentário do modelo cita o Looker Studio | Perguntar ao responsável ou consultar o histórico de jobs | Opção B | Aberta |
 
@@ -103,7 +104,8 @@ resposta e a data.
 
 ## Referências de código
 - `dbt/models/marts/dim_datas.sql` — período e definição das estações.
-- `api/internal/handlers/temperatura.go` — junção que limita o período.
+- `dbt/models/marts/mart_climate__seasonal.sql` — junção que limita o período.
+- `api/internal/handlers/temperatura.go` — leitura do mart.
 
 ## Ver também
 - [[029-mart-sazonal]] — cálculo do resumo uma vez por carga.

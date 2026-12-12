@@ -6,7 +6,9 @@
 ## Status
 [ ] draft  [ ] em implementação  [x] implementado  [ ] arquivado
 
-Rascunho de 2026-12-12 (atualizado para stack Go 1.24), aguardando revisão humana. Nada implementado.
+Implementada em 2026-12-12: mart em `caddb6f`, API em `a7ea052`, ambos em produção. O período continua
+limitado por `dim_datas`, até a decisão da [[034-avaliacao-periodo-sazonal]]. Os bytes antes e depois e
+a comparação da spec 026 não têm registro neste repositório.
 
 ## Resumo
 Calcular o resumo por estação do ano uma vez por carga, para `/temperatura/sazonal` deixar de
@@ -14,6 +16,7 @@ varrer a tabela diária inteira a cada chamada.
 
 ## Contexto
 Marcação: **[V]** verificado em arquivo; **[E]** estimativa; **A VERIFICAR** não confirmado.
+Esta seção descreve o estado **anterior** à implementação.
 
 - **[V]** A consulta junta `daily_facts` com `dim_datas` e não tem filtro de data
   (`api/internal/handlers/temperatura.go`). É a única dos gráficos de temperatura sem janela.
@@ -72,8 +75,8 @@ Pipeline e carga primeiro; API depois.
 
 ## Critérios de aceite
 - [ ] Comparação da spec 026 sem diferenças para `/temperatura/sazonal`, com os mesmos dados.
-- [ ] Testes dbt: estação única, não nula e entre os quatro valores aceitos.
-- [ ] A nova consulta da API não referencia `daily_facts` nem `dim_datas`.
+- [x] Testes dbt: estação única, não nula e entre os quatro valores aceitos.
+- [x] A nova consulta da API não referencia `daily_facts` nem `dim_datas`.
 - [ ] Bytes processados e faturados registrados antes e depois.
 - [ ] Primeira data do mart conferida e registrada nesta spec.
 
@@ -93,13 +96,13 @@ Pipeline e carga primeiro; API depois.
   recalculado.
 
 ## Decisões e pendências
-Nada abaixo foi decidido. A recomendação é do rascunho. Ao resolver um item, trocar "Aberta" pela
-resposta e a data.
+Situação conferida no código em 2026-12-12. "Aberta" indica que não há registro neste repositório. Ao
+resolver um item, trocar "Aberta" pela resposta e a data.
 
 ### Decisões do responsável
 | ID | Decisão | Recomendação | Bloqueia | Situação |
 |---|---|---|---|---|
-| D1 | Calcular só o período atual, limitado por `dim_datas`? | Sim: manter os números nesta spec. O período e sua exibição na home são decididos na [[034-avaliacao-periodo-sazonal]] | REQ-5 | Aberta |
+| D1 | Calcular só o período atual, limitado por `dim_datas`? | Sim: manter os números nesta spec. O período e sua exibição na home são decididos na [[034-avaliacao-periodo-sazonal]] | REQ-5 | **Implementada como recomendado** (2026-12-12) |
 
 ### Verificações
 | ID | A VERIFICAR | Como resolver | Bloqueia | Situação |

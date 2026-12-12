@@ -8,8 +8,8 @@ models:
       **Dimensão calendário** gerada pelo pacote dbt_date.
       Período: 2024-01-01 a 2030-12-31.
       Enriquecida com nomes em português e estações do Hemisfério Sul.
-      Usada como dimensão de tempo no Looker Studio para joins com
-      mart_climate__daily_facts e mart_climate__hourly_facts.
+      Define a estação do ano usada em mart_climate__seasonal e pode servir
+      de dimensão de tempo em ferramentas de BI.
     tags: ["marts", "dimension", "calendar"]
     meta:
       layer: marts
