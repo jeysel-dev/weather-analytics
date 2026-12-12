@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Weather Analytics — Pipeline (ingestão em Go 1.24 + dbt-bigquery)
+# Weather Analytics — Pipeline (ingestão em Go 1.26 + dbt-bigquery)
 #
-# Multi-stage: stage 1 compila o binário estático `weather-ingest` em Go 1.24;
+# Multi-stage: stage 1 compila o binário estático `weather-ingest` em Go 1.26;
 # stage 2 mantém intacto o ambiente `dbt-bigquery` + `run_pipeline.sh`.
 # Contexto de build: raiz do repositório.
 # ─────────────────────────────────────────────────────────────────────────────
