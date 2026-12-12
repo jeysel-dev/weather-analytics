@@ -10,6 +10,6 @@ resources:
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel-dev/weather-analytics/api
-    # Promovido em 2026-12-12 — 8b7f3de (Go 1.24 + hotfix BigQuery NUMERIC loader, ADR-003).
-    # Versão anterior estável em produção (rollback): 38fdf00 (commit 4715110).
-    newTag: "8b7f3de"
+    # Promovido em 2026-12-12 — caddb6f (specs 026/031/032/033 + Go 1.26 zero CVEs).
+    # Versão anterior em produção (rollback): 8b7f3de (commit a21aff7).
+    newTag: "caddb6f"
