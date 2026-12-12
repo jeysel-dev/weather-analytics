@@ -1,11 +1,12 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Weather Analytics — API (FastAPI) + frontend (web/, Vite) — spec 006
+# Weather Analytics — API (Go 1.24) + frontend (web/, Vite) — spec 036
 #
-# Multi-stage: stage 1 builda o frontend com Node; stage 2 roda a API em
-# Python, com o resultado do build do Vite copiado para api/app/static.
+# Multi-stage:
+#   1. node:22-slim                     -> build do frontend Vite
+#   2. golang:1.24-alpine (CGO_ENABLED=0) -> binário estático com templates e assets embarcados (embed.FS)
+#   3. gcr.io/distroless/static-debian12 -> imagem final mínima, non-root (1000:1000), read-only rootfs
 #
-# O contexto de build é a RAIZ do repo (não ./api): o stage Node precisa de
-# web/ e o stage final precisa de api/.
+# Contexto de build: RAIZ do repositório.
 # ─────────────────────────────────────────────────────────────────────────────
 FROM node:22-slim AS frontend-build
 
@@ -15,30 +16,34 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci
 
 COPY web/ ./
-# outDir do Vite é ../api/app/static → /api/app/static neste stage
+# outDir do Vite é ../api/internal/web/static → /api/internal/web/static neste stage
 RUN npm run build
 
 # ─────────────────────────────────────────────────────────────────────────────
-FROM python:3.11-slim
+FROM golang:1.24-alpine AS api-builder
 
-ENV PYTHONUNBUFFERED=1
+WORKDIR /src/api
 
-RUN useradd -m -u 1000 appuser
+COPY api/go.mod api/go.sum ./
+RUN go mod download
+
+COPY api/ ./
+COPY --from=frontend-build /api/internal/web/static/ ./internal/web/static/
+
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/weather-api ./cmd/server
+
+# ─────────────────────────────────────────────────────────────────────────────
+FROM gcr.io/distroless/static-debian12
 
 WORKDIR /app
 
-COPY api/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=api-builder /out/weather-api /app/weather-api
 
-COPY api/ .
-COPY --from=frontend-build /api/app/static/ ./app/static/
-
-RUN chown -R appuser:appuser /app
-USER appuser
+USER 1000:1000
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+    CMD ["/app/weather-api", "-healthcheck"]
 
-ENTRYPOINT ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["/app/weather-api"]

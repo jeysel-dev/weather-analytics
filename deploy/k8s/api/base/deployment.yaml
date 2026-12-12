@@ -33,8 +33,6 @@ spec:
             - name: http
               containerPort: 8000
           env:
-            - name: PYTHONDONTWRITEBYTECODE
-              value: "1"
             - name: TMPDIR
               value: /tmp
           envFrom:
@@ -56,11 +54,11 @@ spec:
               mountPath: /tmp
           resources:
             requests:
-              cpu: 50m
-              memory: 128Mi
+              cpu: 25m
+              memory: 32Mi
             limits:
-              cpu: 250m
-              memory: 256Mi
+              cpu: 200m
+              memory: 64Mi
           readinessProbe:
             httpGet:
               path: /health

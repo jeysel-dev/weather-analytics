@@ -1,0 +1,18 @@
+# Ambiente de desenvolvimento Docker-first para Go 1.24 (sem exigir Go no host).
+# Exemplos:
+#   docker compose -f docker-compose.dev.yml run --rm go-dev sh -c "cd ingest && go test -v -race ./..."
+#   docker compose -f docker-compose.dev.yml run --rm go-dev sh -c "cd api && go test -v -race ./..."
+services:
+  go-dev:
+    image: golang:1.24-bookworm
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - go_pkg_cache:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
+    environment:
+      CGO_ENABLED: "1"
+
+volumes:
+  go_pkg_cache:
+  go_build_cache:

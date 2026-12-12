@@ -22,7 +22,7 @@ DBT_FLAGS="--project-dir /app/dbt --profiles-dir /app/pipeline --no-use-colors"
 # ── Passo 1: Ingestão Open-Meteo → BigQuery ──────────────────────────────────
 echo ""
 echo "--- [1/3] Ingestão Open-Meteo → BigQuery ---"
-if python /app/pipeline/ingest.py; then
+if /usr/local/bin/weather-ingest; then
     echo "✓ Ingestão concluída"
 else
     echo "✗ ERRO: Ingestão falhou acima do limite tolerado — abortando antes do dbt"
