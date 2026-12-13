@@ -66,6 +66,8 @@ São páginas HTML e um arquivo estático; não representam o custo de servir da
 
 Sem carga gerada, o pod da API ficou em **10 MiB** durante 10 minutos (`kubectl top pod`, 21 amostras, 12/12/2026, versão `de0a7c2`, 1 réplica). O consumo da versão Python em produção **não foi medido** com método registrado, portanto não há comparação antes × depois em produção.
 
+**Equivalência de versão (`de0a7c2` medido × `3014656` em produção):** após a transferência do repositório para `jeysel/weather-analytics` (12/12/2026), produção passou a rodar `3014656` em vez do `de0a7c2` medido acima. O diff entre os dois SHAs altera apenas o caminho de módulo/imports Go, links e comentários — nenhuma dependência, `Dockerfile`, lógica da API ou limite de recurso mudou (+129 bytes na imagem comprimida no GHCR). Os resultados acima permanecem válidos para a versão em produção.
+
 Configuração do pod (valores declarados, **não** consumo): antes, requests de 50m/128Mi e limits de 250m/256Mi; depois, requests de 25m/32Mi e limits de 200m/64Mi.
 
 ---

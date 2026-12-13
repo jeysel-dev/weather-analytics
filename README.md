@@ -87,7 +87,7 @@ API em Python/FastAPI → API em Go, medidas em 12/12/2026. Nenhuma consulta ao 
 - **Memória ociosa:** 60 MiB → 8,6 MiB (local, 30 s após subir, 1 CPU).
 - **Pico de memória:** 76 MiB → 21 MiB sob carga local só em páginas HTML e no JS (20 conexões, 1 CPU, sem BigQuery).
 - **Tempo até responder `/health`:** 0,50 s → 0,16 s (local).
-- **Em produção (só a versão Go):** o pod da API ficou em 10 MiB durante 10 minutos, sem carga gerada (versão `de0a7c2`).
+- **Em produção (só a versão Go):** o pod da API ficou em 10 MiB durante 10 minutos, sem carga gerada (medido em `de0a7c2`; produção em `3014656` difere apenas em caminho de módulo Go, links e comentários).
 
 ---
 
