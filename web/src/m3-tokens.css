@@ -1,0 +1,167 @@
+/* Material Design 3 — tokens leves (CSS Custom Properties) para Weather Analytics.
+ * Hierarquia tonal de superfícies, contraste WCAG AA (>= 4.5:1) e suporte
+ * sincronizado a tema claro/escuro via prefers-color-scheme e [data-theme]. */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Superfícies (hierarquia tonal) */
+  --md-sys-color-surface: #f7f9fc;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f0f4f9;
+  --md-sys-color-surface-container: #e8eef6;
+  --md-sys-color-surface-container-high: #e0e8f2;
+  --md-sys-color-surface-container-highest: #d6e0ec;
+
+  /* Tinta e contornos */
+  --md-sys-color-on-surface: #111827;
+  --md-sys-color-on-surface-variant: #475569;
+  --md-sys-color-outline: #708094;
+  --md-sys-color-outline-variant: #d0dbe8;
+
+  /* Primária (azul meteorológico) */
+  --md-sys-color-primary: #1b5eb8;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d8e7ff;
+  --md-sys-color-on-primary-container: #001c42;
+
+  /* Secundária (containers de navegação ativa e botões tonais) */
+  --md-sys-color-secondary: #4c5f76;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dae4f2;
+  --md-sys-color-on-secondary-container: #152942;
+
+  /* Terciária (acento térmico quente) */
+  --md-sys-color-tertiary: #a84812;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #ffdfd0;
+  --md-sys-color-on-tertiary-container: #3a1200;
+
+  /* Semântica (alertas e status em tabelas/KPIs) */
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-warning: #8f4e00;
+  --md-sys-color-warning-container: #ffedd6;
+  --md-sys-color-on-warning-container: #2e1500;
+
+  --md-sys-color-success: #1b6d3f;
+  --md-sys-color-success-container: #d6f5e3;
+  --md-sys-color-on-success-container: #002110;
+
+  /* Tipografia (escala enxuta: 13px / 14px / 18px + H1) */
+  --md-sys-typescale-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --md-sys-typescale-label: 0.8125rem;    /* 13px */
+  --md-sys-typescale-body: 0.875rem;      /* 14px */
+  --md-sys-typescale-title: 1.125rem;     /* 18px */
+  --md-sys-typescale-headline: 1.625rem;  /* 26px */
+
+  /* Forma e movimento */
+  --md-sys-shape-sm: 8px;
+  --md-sys-shape-md: 12px;
+  --md-sys-shape-lg: 16px;
+  --md-sys-shape-full: 9999px;
+
+  --md-sys-motion-duration: 180ms;
+  --md-sys-motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Elevação sutil apenas para popovers/menus flutuantes */
+  --md-sys-elevation-popover: 0 8px 24px rgba(17, 24, 39, 0.12);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --md-sys-color-surface: #0f1419;
+  --md-sys-color-surface-container-lowest: #0a0e13;
+  --md-sys-color-surface-container-low: #161d26;
+  --md-sys-color-surface-container: #1d2632;
+  --md-sys-color-surface-container-high: #25303f;
+  --md-sys-color-surface-container-highest: #2e3b4d;
+
+  --md-sys-color-on-surface: #e6edf5;
+  --md-sys-color-on-surface-variant: #9fb0c4;
+  --md-sys-color-outline: #6f8298;
+  --md-sys-color-outline-variant: #2a3646;
+
+  --md-sys-color-primary: #9ac4ff;
+  --md-sys-color-on-primary: #002f67;
+  --md-sys-color-primary-container: #0e448a;
+  --md-sys-color-on-primary-container: #d8e7ff;
+
+  --md-sys-color-secondary: #b7c8dd;
+  --md-sys-color-on-secondary: #1e3147;
+  --md-sys-color-secondary-container: #2a3b4f;
+  --md-sys-color-on-secondary-container: #d6e4f5;
+
+  --md-sys-color-tertiary: #ffb68e;
+  --md-sys-color-on-tertiary: #592000;
+  --md-sys-color-tertiary-container: #7c3103;
+  --md-sys-color-on-tertiary-container: #ffdfd0;
+
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  --md-sys-color-warning: #ffba6b;
+  --md-sys-color-warning-container: #5c3200;
+  --md-sys-color-on-warning-container: #ffedd6;
+
+  --md-sys-color-success: #79d9a1;
+  --md-sys-color-success-container: #0f4d2c;
+  --md-sys-color-on-success-container: #d6f5e3;
+
+  --md-sys-elevation-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --md-sys-color-surface: #0f1419;
+    --md-sys-color-surface-container-lowest: #0a0e13;
+    --md-sys-color-surface-container-low: #161d26;
+    --md-sys-color-surface-container: #1d2632;
+    --md-sys-color-surface-container-high: #25303f;
+    --md-sys-color-surface-container-highest: #2e3b4d;
+
+    --md-sys-color-on-surface: #e6edf5;
+    --md-sys-color-on-surface-variant: #9fb0c4;
+    --md-sys-color-outline: #6f8298;
+    --md-sys-color-outline-variant: #2a3646;
+
+    --md-sys-color-primary: #9ac4ff;
+    --md-sys-color-on-primary: #002f67;
+    --md-sys-color-primary-container: #0e448a;
+    --md-sys-color-on-primary-container: #d8e7ff;
+
+    --md-sys-color-secondary: #b7c8dd;
+    --md-sys-color-on-secondary: #1e3147;
+    --md-sys-color-secondary-container: #2a3b4f;
+    --md-sys-color-on-secondary-container: #d6e4f5;
+
+    --md-sys-color-tertiary: #ffb68e;
+    --md-sys-color-on-tertiary: #592000;
+    --md-sys-color-tertiary-container: #7c3103;
+    --md-sys-color-on-tertiary-container: #ffdfd0;
+
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+
+    --md-sys-color-warning: #ffba6b;
+    --md-sys-color-warning-container: #5c3200;
+    --md-sys-color-on-warning-container: #ffedd6;
+
+    --md-sys-color-success: #79d9a1;
+    --md-sys-color-success-container: #0f4d2c;
+    --md-sys-color-on-success-container: #d6f5e3;
+
+    --md-sys-elevation-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+}

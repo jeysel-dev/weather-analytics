@@ -34,26 +34,26 @@
 
 <div class="kpi-row">
   <div class="kpi"><span class="kpi-label">Total</span><span class="kpi-value" id="kpi-total">—</span></div>
-  <div class="kpi"><span class="kpi-label">🔴 Críticos</span><span class="kpi-value" id="kpi-critical">—</span></div>
-  <div class="kpi"><span class="kpi-label">🟠 Altos</span><span class="kpi-value" id="kpi-high">—</span></div>
-  <div class="kpi"><span class="kpi-label">🟡 Médios</span><span class="kpi-value" id="kpi-medium">—</span></div>
-  <div class="kpi"><span class="kpi-label">🟢 Baixos</span><span class="kpi-value" id="kpi-low">—</span></div>
+  <div class="kpi"><span class="kpi-label"><span class="status-dot status-dot--critical" aria-hidden="true"></span>Críticos</span><span class="kpi-value" id="kpi-critical">—</span></div>
+  <div class="kpi"><span class="kpi-label"><span class="status-dot status-dot--high" aria-hidden="true"></span>Altos</span><span class="kpi-value" id="kpi-high">—</span></div>
+  <div class="kpi"><span class="kpi-label"><span class="status-dot status-dot--medium" aria-hidden="true"></span>Médios</span><span class="kpi-value" id="kpi-medium">—</span></div>
+  <div class="kpi"><span class="kpi-label"><span class="status-dot status-dot--low" aria-hidden="true"></span>Baixos</span><span class="kpi-value" id="kpi-low">—</span></div>
 </div>
 
 <div class="alertas-grid">
-  <section>
+  <section class="panel">
     <h2 id="portipo-titulo">Por tipo de alerta</h2>
     <p id="msg-portipo-vazio" hidden>Sem alertas no período e filtros selecionados.</p>
     <div id="chart-portipo" class="chart" style="width: 100%; height: 320px"></div>
   </section>
-  <section>
+  <section class="panel">
     <h2 id="municipios-titulo">Municípios mais afetados</h2>
     <p id="msg-municipios-vazio" hidden>Sem alertas no período e filtros selecionados.</p>
     <div id="chart-municipios" class="chart chart--dynamic" style="width: 100%; height: 320px"></div>
   </section>
 </div>
 
-<section>
+<section class="panel">
   <h2 id="recentes-titulo">Alertas recentes</h2>
   <p id="msg-recentes-vazio" hidden>Nenhum alerta encontrado no período e filtros selecionados.</p>
   <div class="data-table">
