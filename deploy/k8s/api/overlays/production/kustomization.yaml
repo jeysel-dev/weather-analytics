@@ -11,6 +11,6 @@ resources:
 images:
   - name: ghcr.io/jeysel/weather-analytics/api
     newName: ghcr.io/jeysel/weather-analytics/api
-    # Promovido em 2026-12-12 — 3014656 (transferência de jeysel-dev para jeysel, pacote GHCR público).
-    # Versão anterior em produção (rollback): ghcr.io/jeysel-dev/weather-analytics/api:de0a7c2 (commit 2b4227a).
-    newTag: "3014656"
+    # Promovido em 2026-12-15 — 1822b91 (Material Design 3 leve e tema claro/escuro sincronizado).
+    # Versão anterior em produção (rollback): ghcr.io/jeysel/weather-analytics/api:3014656 (commit b943c98).
+    newTag: "1822b91"
