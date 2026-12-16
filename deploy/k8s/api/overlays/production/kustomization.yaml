@@ -7,6 +7,14 @@ resources:
   - ../../base
   - ingress.yaml
 
+# 2 réplicas em production (16/12/2026, spec 157 do repo infra: padrão único de production
+# com 2 réplicas, para não cair durante rollout ou reinício de pod). Staging segue com 1.
+# Custo BigQuery: a prontidão é SELECT 1 (0 byte) com cache de 60 s por pod; consultas de
+# usuário são por requisição, não por pod.
+replicas:
+  - name: weather-analytics-api
+    count: 2
+
 # Promoção manual — bump deliberado desta tag + commit + sync no Argo CD.
 images:
   - name: ghcr.io/jeysel/weather-analytics/api
