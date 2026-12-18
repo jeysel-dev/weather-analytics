@@ -72,3 +72,12 @@ initContainers:
 ## Pendências registradas
 
 - Nenhuma.
+
+## Execução
+
+18/12/2026, ordem do dono de concluir as specs no mesmo dia (aprovação incluída).
+- Commit `3550647` com push na `main` (só `deploy/` e `docs/`, sem CI; imagem inalterada).
+- `kustomize build` dos dois overlays: o Deployment com o `initContainer` e `automountServiceAccountToken: false`; regra `443` só para endereços públicos.
+- Staging (sync automático): `Synced`/`Healthy` na revisão `3550647`; pod novo com "networkpolicy ativa apos 1 tentativas", sem volume de token, `/health` 200.
+- Produção (sync manual no Argo CD, revisão `3550647`): operação `Succeeded`, `Synced`/`Healthy`; os 2 pods com a espera liberada na 1ª tentativa, sem volume de token, `/health` 200; `weather.jeysel.dev/ready` 200 pela borda.
+- Aceite cumprido; a spec pode fechar.
