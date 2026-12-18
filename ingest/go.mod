@@ -4,12 +4,12 @@ go 1.26.0
 
 require (
 	cloud.google.com/go/bigquery v1.86.5
-	google.golang.org/api v0.318.0
+	google.golang.org/api v0.319.0
 )
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
-	cloud.google.com/go/auth v0.24.5 // indirect
+	cloud.google.com/go/auth v0.24.7 // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	cloud.google.com/go/iam v1.15.1 // indirect
