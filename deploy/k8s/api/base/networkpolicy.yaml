@@ -1,7 +1,9 @@
 # Egress restrito (spec 088 do repo infra): DNS (kube-system) + HTTPS 443
 # (bigquery.googleapis.com / oauth2.googleapis.com via service account).
-# Porta 443 sem ipBlock: risco aceito conscientemente
-# (a CNI do k3s não suporta política por FQDN).
+# 443 só para endereços públicos (spec 038): as faixas privadas ficam de fora,
+# como nas demais policies (a CNI do k3s não suporta política por FQDN).
+# NÃO liberar a porta 80 para fora: o initContainer espera-networkpolicy
+# (spec 038) só libera o app quando a porta 80 está bloqueada.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -22,6 +24,13 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    - ports:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
         - protocol: TCP
           port: 443
